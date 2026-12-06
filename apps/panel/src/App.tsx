@@ -36,7 +36,7 @@ export default function App() {
   const hasState = useApp((s) => Boolean(s.state));
   const setPage = useApp((s) => s.setPage);
   const [extensionOpen, setExtensionOpen] = useState(false);
-  const [qoderExtension, setQoderExtension] = useState<ExtensionManifest | null>(null);
+  const [railExtension, setRailExtension] = useState<ExtensionManifest | null>(null);
   const lastPagerPage = useRef<PageId>(
     (PAGER_ORDER as string[]).includes(page) ? page : 'home',
   );
@@ -60,7 +60,8 @@ export default function App() {
     let alive = true;
     api.extensions()
       .then((list) => {
-        if (alive) setQoderExtension(list.find((item) => item.id === 'qoder-monitor') ?? null);
+        // Prefer the local Qoder panel when present, otherwise open the first extension.
+        if (alive) setRailExtension(list.find((item) => item.id === 'qoder-monitor') ?? list[0] ?? null);
       })
       .catch(() => { /* extension catalog is optional */ });
     return () => { alive = false; };
@@ -196,7 +197,7 @@ export default function App() {
         </main>
         <Rail
           extensionOpen={extensionOpen}
-          onOpenExtension={() => { if (qoderExtension) setExtensionOpen(true); }}
+          onOpenExtension={() => { if (railExtension) setExtensionOpen(true); }}
         />
       </div>
 
@@ -220,9 +221,9 @@ export default function App() {
         </div>
       )}
 
-      {extensionOpen && qoderExtension && (
+      {extensionOpen && railExtension && (
         <ExtensionPreview
-          extension={qoderExtension}
+          extension={railExtension}
           fullscreen
           onClose={() => setExtensionOpen(false)}
         />

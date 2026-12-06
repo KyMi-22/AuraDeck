@@ -89,9 +89,6 @@ const applyTheme = (message) => {
 ## 示例
 
 - 内置示例：`extensions/sample-sys`（系统样本卡 + 权限按钮；无标题、主题跟随宿主）。
-- 内置扩展：`extensions/qoder-monitor`（Qoder 账号、积分旋钮、用量热力图、今日用量、链接状态、工作区列表；只声明 `qoder.read`）。
-  - `qoder.read` 返回 `{updatedAt, online, processRunning, apiReachable, active, activeTurns, account{name,plan}, credits{plan,packages}, today{tokens,credits,turns}, heatmap{unit,levels,total,items[]}, workspaces[], error}`。
-  - Qoder 只上报积分，不上报 token 用量：`today.tokens` 通常为 `null`；热力图按积分统计，接口滞后时用本机 SQLite 的当日积分补齐。
 - 新扩展模板：`node tools/new-extension.mjs`。
 - 调试：Edge DevTools 中 `iframe` 的控制台仍可见；宿主错误会作为 `auradeck:result.error` 返回。
 - 回归：`node apps/panel/scripts/e2e-qoder.mjs` 会校验无标题、悬浮返回按钮与主题同步。

@@ -17,7 +17,6 @@
     "e2e:pwa": "node scripts/e2e-pwa.mjs",
     "e2e:hotreload": "node scripts/e2e-hotreload.mjs",
     "e2e:pager": "node scripts/e2e-pager.mjs",
-    "e2e:qoder": "node scripts/e2e-qoder.mjs",
     "e2e:android": "node scripts/e2e-android.mjs"
   },
   "dependencies": {

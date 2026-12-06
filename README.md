@@ -60,6 +60,31 @@ AuraDeck 是 Windows 11 的扩展屏工具箱：电脑端采集系统、媒体�
 3. 手机端安装 `AuraDeck-Android.apk`，打开 USB 调试并插线：电脑端会自动建立 `adb reverse` 并打开手机端 App。
 4. 托盘菜单「退出」会连同 Agent 一起停止。
 
+### 手动安装
+
+不运行 `AuraDeck-Setup.exe` 时，可以自己放置文件，效果等价：
+
+1. 准备同样的运行时：.NET 10 运行时 + WebView2 运行时。
+2. 准备程序目录（二选一）：
+   - 从源码构建：`scripts/build.ps1` 会发布到 `dist/AuraDeck`（含 `AuraDeck.Shell.exe`、`AuraDeck.Agent.exe`、`wwwroot/`、`extensions/`）。
+   - 或把已有的 `dist/AuraDeck` 整个复制到目标位置，例如 `D:\AuraDeck`。
+3. 双击程序目录里的 `AuraDeck.Shell.exe` 即可启动（托盘壳会静默拉起 Agent，托盘图标打开面板）。需要快捷方式时手动创建：
+
+```powershell
+$target  = 'D:\AuraDeck\AuraDeck.Shell.exe'
+$desktop = [Environment]::GetFolderPath('Desktop')
+$ws      = New-Object -ComObject WScript.Shell
+$lnk     = $ws.CreateShortcut((Join-Path $desktop 'AuraDeck.lnk'))
+$lnk.TargetPath       = $target
+$lnk.WorkingDirectory = Split-Path $target
+$lnk.IconLocation     = "$target,0"
+$lnk.Save()
+```
+
+4. 手势模型可选：把 `apps/panel/public/mediapipe` 与 `apps/panel/public/models` 复制到程序目录的 `wwwroot\` 下（等价于安装器里勾选「安装手势识别模型」）。
+5. 手机端仍需单独安装 `AuraDeck-Android.apk`，其余与安装器方式相同。
+6. 卸载：删除程序目录即可；`%APPDATA%\AuraDeck` 是数据目录（配置、扩展、证书），需要恢复出厂时一并删除。
+
 ### 用 AI 安装
 
 > 你要在一台 Windows 11 机器上安装并验证 AuraDeck。默认安装路径 `D:/AuraDeck`。

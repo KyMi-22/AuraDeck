@@ -102,8 +102,11 @@ $lnk.Save()
 前置：Windows 11、.NET 10 SDK、Node 20+ 与 pnpm。
 
 ```powershell
-# 开发：Agent + 面板热更新
+# 开发：Agent + 面板热更新（带控制台）
 powershell -ExecutionPolicy Bypass -File scripts/dev.ps1
+
+# 静默开发启动：无控制台，托盘图标，菜单「停止并退出」即停；日志在 logs/
+wscript.exe scriptsura-deck-dev.vbs
 
 # 构建可分发版本 / 打包
 powershell -ExecutionPolicy Bypass -File scripts/build.ps1

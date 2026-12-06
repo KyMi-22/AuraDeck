@@ -84,7 +84,7 @@ powershell -ExecutionPolicy Bypass -File scripts/smoke-lan.ps1  # 需 Agent 以 
 手机（USB 调试已开启；MIX 2 已用 LineageOS Jelly 真机验证，Jelly 不支持 PWA 安装，Chrome/Firefox 可获得 standalone）：
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File scripts/phone.ps1 -Serial e2a00c89
+powershell -ExecutionPolicy Bypass -File scripts/phone.ps1 -Serial <手机序列号>
 # 手机上打开 http://127.0.0.1:17860
 ```
 

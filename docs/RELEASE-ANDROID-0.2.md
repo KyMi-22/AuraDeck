@@ -22,7 +22,7 @@
 | 项目 | 结果 |
 |---|---|
 | MIX 2 / Android 15 | USB 自动连接 |
-| HTTPS LAN | `https://192.168.1.110:17861` 打开面板；无 USB reverse 冷启动通过 |
+| HTTPS LAN | `https://<电脑IP>:17861` 打开面板；无 USB reverse 冷启动通过 |
 | 证书固定 | 更换证书 → App 拒绝；恢复证书 → 重新进入面板 |
 | 自动回退 | LAN→USB、USB→Wi‑Fi 双向通过 |
 | LAN 鉴权 | 无 token 401 / 带 token 200 / `/api/network` 403 / cookie 通过 |

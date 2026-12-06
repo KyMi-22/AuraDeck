@@ -81,10 +81,10 @@ Windows 防火墙需允许专用网络访问 17861。若已有回环模式的 Ag
 
 ## 已验证
 
-Mi MIX 2（`e2a00c89`，Android 15 / LineageOS）：
+Mi MIX 2（`<序列号>`，Android 15 / LineageOS）：
 
 - USB：APK 安装后自动连上 `127.0.0.1:17860`。
-- HTTPS Wi‑Fi：`https://192.168.1.110:17861` 加载面板；移除 USB reverse 冷启动仍为 Wi‑Fi。
+- HTTPS Wi‑Fi：`https://<电脑IP>:17861` 加载面板；移除 USB reverse 冷启动仍为 Wi‑Fi。
 - 证书固定：更换证书后 App 拒绝进入面板；恢复证书后重新连接成功，无需重新配对。
 - 自动回退：LAN→USB、USB→Wi‑Fi 双向通过。
 - LAN 鉴权：无 token 401 / 带 token 200 / LAN `/api/network` 403 / cookie 200。

@@ -95,8 +95,8 @@ Invoke-RestMethod http://127.0.0.1:17860/api/diagnostics
 Jelly 的 WebView 可通过 DevTools 协议检查：
 
 ```powershell
-$adb = "D:\27508\program\Android\Sdk\platform-tools\adb.exe"
-$serial = "e2a00c89"
+$adb = "<SDK 路径>\platform-tools\adb.exe"
+$serial = "<手机序列号>"
 & $adb -s $serial reverse tcp:17860 tcp:17860
 $pid = (& $adb -s $serial shell pidof org.lineageos.jelly).Trim()
 & $adb -s $serial forward tcp:9222 "localabstract:webview_devtools_remote_$pid"

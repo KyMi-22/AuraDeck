@@ -1,0 +1,31 @@
+# .NET
+bin/
+obj/
+.vs/
+*.user
+*.suo
+
+# Node
+node_modules/
+pnpm-lock.yaml.tmp
+
+# Build output
+dist/
+apps/agent/wwwroot/
+apps/panel/dist/
+*.log
+
+# Local data
+.config/
+.local/
+*.bak
+*.broken-*
+
+# OS
+Thumbs.db
+.DS_Store
+
+# IDE
+.idea/
+.vscode/*
+!.vscode/extensions.json

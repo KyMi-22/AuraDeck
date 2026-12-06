@@ -1,0 +1,50 @@
+{
+  "name": "auradeck-panel",
+  "private": true,
+  "version": "0.4.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "shots": "node scripts/shots.mjs",
+    "e2e:scene": "node scripts/e2e-scene.mjs",
+    "e2e:extension": "node scripts/e2e-extension.mjs",
+    "e2e:gesture": "node scripts/e2e-gesture.mjs",
+    "e2e:quick": "node scripts/e2e-quick.mjs",
+    "e2e:a11y": "node scripts/e2e-a11y.mjs",
+    "e2e:pwa": "node scripts/e2e-pwa.mjs",
+    "e2e:hotreload": "node scripts/e2e-hotreload.mjs",
+    "e2e:pager": "node scripts/e2e-pager.mjs",
+    "e2e:qoder": "node scripts/e2e-qoder.mjs",
+    "e2e:android": "node scripts/e2e-android.mjs"
+  },
+  "dependencies": {
+    "@fontsource/inter": "^5.1.1",
+    "@fontsource/jetbrains-mono": "^5.1.1",
+    "@fontsource/space-grotesk": "^5.1.1",
+    "@mediapipe/tasks-vision": "1.3.0",
+    "clsx": "^2.1.1",
+    "gsap": "^3.12.5",
+    "lucide-react": "^0.468.0",
+    "motion": "^11.18.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "tailwind-merge": "^2.6.0",
+    "zustand": "^5.0.3"
+  },
+  "devDependencies": {
+    "@types/react": "^19.0.7",
+    "@types/react-dom": "^19.0.3",
+    "@vitejs/plugin-react": "^4.3.4",
+    "autoprefixer": "^10.4.20",
+    "axe-core": "^4.14.1",
+    "playwright-core": "^1.49.1",
+    "postcss": "^8.5.1",
+    "tailwindcss": "^3.4.17",
+    "typescript": "^5.7.3",
+    "vite": "^6.0.11",
+    "vitest": "^2.1.8"
+  }
+}

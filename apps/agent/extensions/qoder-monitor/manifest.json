@@ -1,0 +1,11 @@
+{
+  "id": "qoder-monitor",
+  "name": "Qoder Monitor",
+  "version": "0.1.0",
+  "description": "Qoder account, credits, usage and workspaces",
+  "icon": "cpu",
+  "entry": "index.html",
+  "width": 680,
+  "height": 420,
+  "permissions": ["qoder.read"]
+}

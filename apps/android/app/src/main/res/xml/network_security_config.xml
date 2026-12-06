@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <!-- AuraDeck is a local companion: the agent speaks HTTP on loopback or the user's LAN. -->
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>

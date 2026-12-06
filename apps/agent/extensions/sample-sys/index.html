@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<style>
+  /* 跟随宿主主题：宿主通过 auradeck:theme 覆盖下列同名 token，这里只是兜底值。 */
+  :root {
+    color-scheme: dark;
+    --bg: #0E100F;
+    --surface: #171A18;
+    --surface2: #1F2421;
+    --line: #2A302C;
+    --ink: #FFFCE1;
+    --subtle: #7A796D;
+    --accent: #0AE448;
+    --accent-ink: #0E100F;
+    --accent2: #00BAE2;
+    --accent3: #FEC5FB;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 14px; height: 100vh;
+    font-family: Inter, -apple-system, sans-serif; color: var(--ink);
+    background: var(--bg);
+  }
+  .hint { margin: 0 0 12px; font-size: 10px; color: var(--subtle); }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .cell { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px; }
+  .label { font-size: 9px; color: var(--subtle); letter-spacing: .12em; }
+  .value { margin-top: 4px; font-family: 'JetBrains Mono', monospace; font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .accent { color: var(--accent); } .cyan { color: var(--accent2); } .pink { color: var(--accent3); }
+  footer { margin-top: 12px; font-size: 9px; color: var(--subtle); font-family: 'JetBrains Mono', monospace; }
+  .actions { display: flex; gap: 8px; margin-top: 12px; align-items: center; }
+  button { background: var(--accent); color: var(--accent-ink); border: 0; border-radius: 10px; padding: 7px 10px; font-size: 11px; font-weight: 700; cursor: pointer; }
+  button.secondary { background: var(--surface2); color: var(--ink); border: 1px solid var(--line); }
+  #result { font-size: 10px; color: var(--subtle); font-family: 'JetBrains Mono', monospace; }
+</style>
+</head>
+<body>
+  <p class="hint">由 AuraDeck 宿主每秒推送 /api/state 快照</p>
+  <div class="grid">
+    <div class="cell"><div class="label">CPU</div><div class="value accent" id="cpu">--</div></div>
+    <div class="cell"><div class="label">RAM</div><div class="value cyan" id="ram">--</div></div>
+    <div class="cell"><div class="label">NET ↓</div><div class="value pink" id="net">--</div></div>
+  </div>
+  <div class="actions">
+    <button id="toggle">播放 / 暂停</button>
+    <button id="mute" class="secondary">静音 / 取消</button>
+    <button id="probe" class="secondary">读取状态</button>
+    <span id="result"></span>
+  </div>
+  <footer id="meta">等待宿主握手…</footer>
+<script>
+  const $ = (id) => document.getElementById(id);
+  const pending = new Map();
+  let callId = 0;
+  const call = (method, params) => new Promise((resolve) => {
+    const id = ++callId;
+    pending.set(id, resolve);
+    window.parent.postMessage({ type: 'auradeck:call', id, method, params }, '*');
+  });
+  const applyTheme = (message) => {
+    const root = document.documentElement;
+    if (typeof message.theme === 'string') root.dataset.theme = message.theme;
+    if (typeof message.mode === 'string') root.dataset.mode = message.mode;
+    const tokens = message.tokens;
+    if (!tokens || typeof tokens !== 'object') return;
+    Object.keys(tokens).forEach((name) => {
+      const value = tokens[name];
+      if (name.indexOf('--') === 0 && typeof value === 'string' && value) root.style.setProperty(name, value);
+    });
+  };
+  window.addEventListener('message', (event) => {
+    const message = event.data;
+    if (message?.type === 'auradeck:theme') { applyTheme(message); return; }
+    if (message?.type === 'auradeck:result' && pending.has(message.id)) {
+      const resolve = pending.get(message.id);
+      pending.delete(message.id);
+      $('result').textContent = message.ok ? '已执行' : '失败：' + message.error;
+      resolve(message);
+      return;
+    }
+    if (message?.type !== 'auradeck:state' || !message.payload) return;
+    const s = message.payload;
+    $('cpu').textContent = Math.round(s.cpu ?? 0) + '%';
+    const total = s.ramTotalGb || 0;
+    $('ram').textContent = total > 0 ? Math.round((s.ramUsedGb / total) * 100) + '%' : '--';
+    const net = s.netDownBps || 0;
+    $('net').textContent = net >= 1048576 ? (net / 1048576).toFixed(1) + 'M' : (net / 1024).toFixed(0) + 'K';
+    $('meta').textContent = (s.host || 'PC') + ' · ' + (s.os || '') + ' · v' + (s.version || '');
+  });
+  $('toggle').onclick = () => call('media.control', { action: 'playpause' });
+  $('mute').onclick = () => call('volume.control', { muted: true });
+  $('probe').onclick = async () => {
+    const result = await call('state.read');
+    $('result').textContent = result.ok ? 'CPU ' + Math.round(result.data?.cpu ?? 0) + '%' : '失败：' + result.error;
+  };
+  window.parent.postMessage({ type: 'auradeck:ready' }, '*');
+</script>
+</body>
+</html>

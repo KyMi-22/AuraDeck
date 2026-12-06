@@ -1,0 +1,15 @@
+<Solution>
+  <Folder Name="/apps/" />
+  <Folder Name="/apps/agent/">
+    <Project Path="apps/agent/AuraDeck.Agent.csproj" />
+  </Folder>
+  <Folder Name="/apps/shell/">
+    <Project Path="apps/shell/AuraDeck.Shell.csproj" />
+  </Folder>
+  <Folder Name="/packages/">
+    <Project Path="packages/AuraDeck.Core/AuraDeck.Core.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/AuraDeck.Core.Tests/AuraDeck.Core.Tests.csproj" />
+  </Folder>
+</Solution>

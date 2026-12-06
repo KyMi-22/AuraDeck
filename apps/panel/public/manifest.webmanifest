@@ -1,0 +1,24 @@
+{
+  "name": "AuraDeck · Windows 扩展屏",
+  "short_name": "AuraDeck",
+  "description": "Android 手机作为 Windows 外接监测与控制屏",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["standalone", "fullscreen"],
+  "orientation": "landscape",
+  "background_color": "#0E100F",
+  "theme_color": "#0E100F",
+  "lang": "zh-CN",
+  "categories": ["productivity", "utilities"],
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ],
+  "shortcuts": [
+    { "name": "主控", "url": "/#home", "description": "时间、天气与媒体" },
+    { "name": "监控", "url": "/#monitor", "description": "进程与硬件" },
+    { "name": "音乐", "url": "/#media", "description": "沉浸播放器" }
+  ]
+}

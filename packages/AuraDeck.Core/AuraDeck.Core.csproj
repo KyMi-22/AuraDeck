@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>AuraDeck.Core</RootNamespace>
+    <AssemblyName>AuraDeck.Core</AssemblyName>
+    <Description>AuraDeck shared contracts: config, scenes, snapshots.</Description>
+  </PropertyGroup>
+
+</Project>

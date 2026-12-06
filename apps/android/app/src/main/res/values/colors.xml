@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ad_bg">#0E100F</color>
+    <color name="ad_surface">#171A18</color>
+    <color name="ad_surface2">#1F2421</color>
+    <color name="ad_line">#2A302C</color>
+    <color name="ad_ink">#FFFCE1</color>
+    <color name="ad_muted">#B9B8A8</color>
+    <color name="ad_subtle">#9A9587</color>
+    <color name="ad_accent">#0AE448</color>
+    <color name="ad_accent_ink">#0E100F</color>
+    <color name="ad_danger">#FF5C5C</color>
+    <color name="ad_ok">#34D399</color>
+</resources>

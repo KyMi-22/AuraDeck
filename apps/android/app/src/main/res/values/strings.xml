@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">AuraDeck</string>
+    <string name="eyebrow">AURADECK · ANDROID RECEIVER</string>
+    <string name="setup_title">连接副屏</string>
+    <string name="setup_subtitle">把这块屏幕变成 Windows 的实时扩展面板</string>
+    <string name="status_idle">准备连接</string>
+    <string name="mode_usb">USB 直连</string>
+    <string name="mode_lan">Wi-Fi 局域网</string>
+    <string name="usb_body">用数据线连接电脑，并在电脑执行 scripts/phone.ps1 建立 adb reverse。无需在手机安装任何驱动。</string>
+    <string name="usb_connect">通过 USB 连接</string>
+    <string name="usb_pair">从 USB 获取 Wi-Fi 配对</string>
+    <string name="lan_host">电脑地址</string>
+    <string name="lan_host_hint">192.168.1.20:17861</string>
+    <string name="lan_token">配对码</string>
+    <string name="lan_token_hint">从 USB 配对获取，或查看 config.json</string>
+    <string name="lan_connect">通过 Wi-Fi 连接</string>
+    <string name="lan_hint">电脑需以 LAN 模式启动：scripts/run.ps1 -Lan。Wi‑Fi 使用 HTTPS + 证书固定；Windows 防火墙首次会询问，请允许专用网络。</string>
+    <string name="back_panel">返回面板</string>
+    <string name="keep_awake">面板打开时保持屏幕常亮</string>
+    <string name="footer">USB 走 adb reverse；Wi-Fi 走家庭局域网，携带配对码。所有控制仍由电脑端 AuraDeck Agent 执行。</string>
+    <string name="version_fmt">AuraDeck %1$s · 本机接收端</string>
+</resources>

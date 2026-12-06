@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.19041.0</SupportedOSPlatformVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>AuraDeck.Agent</RootNamespace>
+    <AssemblyName>AuraDeck.Agent</AssemblyName>
+    <Product>AuraDeck</Product>
+    <Version>0.4.0</Version>
+    <Description>AuraDeck host: Windows telemetry, media, scenes and the panel API.</Description>
+    <ServerGarbageCollection>false</ServerGarbageCollection>
+    <InvariantGlobalization>false</InvariantGlobalization>
+    <!-- ProcessIconService uses System.Drawing to extract real Windows executable icons. -->
+    <UseWindowsForms>true</UseWindowsForms>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\packages\AuraDeck.Core\AuraDeck.Core.csproj" />
+    <!-- master volume for the media page and scene effects -->
+    <PackageReference Include="NAudio" Version="3.3.0" />
+    <!-- local Windows speech recognizer: voice commands never leave the machine -->
+    <PackageReference Include="System.Speech" Version="10.0.15" />
+    <!-- Read-only access to Qoder's local workspace/usage SQLite database. -->
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- seeded into %APPDATA%\AuraDeck\extensions on first run -->
+    <Content Remove="extensions\**\*" />
+    <Content Include="extensions\**\*" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

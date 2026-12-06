@@ -1,0 +1,520 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Solid, GSAP-inspired palette: flat blocks, cream ink, one loud accent per theme. */
+:root,
+html[data-theme='carbon'] {
+  --bg: #0e100f;
+  --surface: #171a18;
+  --surface2: #1f2421;
+  --line: #2a302c;
+  --ink: #fffce1;
+  --muted: #b9b8a8;
+  --subtle: #948f81;
+  --accent: #0ae448;
+  --accent-ink: #0e100f;
+  --accent2: #00bae2;
+  --accent3: #fec5fb;
+  --warn: #ff8709;
+  --danger: #ff5c5c;
+  --ok: #0ae448;
+}
+
+html[data-theme='paper'] {
+  --bg: #fffce1;
+  --surface: #ffffff;
+  --surface2: #f3efd5;
+  --line: #0e100f;
+  --ink: #0e100f;
+  --muted: #4a4a3f;
+  --subtle: #6e6c5c;
+  --accent: #ff8709;
+  --accent-ink: #0e100f;
+  --accent2: #9d95ff;
+  --accent3: #0ae448;
+  --warn: #ff8709;
+  --danger: #d92d20;
+  --ok: #0b9e3f;
+}
+
+html[data-theme='neon'] {
+  --bg: #0e100f;
+  --surface: #15181a;
+  --surface2: #1d2124;
+  --line: #30363a;
+  --ink: #fffce1;
+  --muted: #aeb5b2;
+  --subtle: #9aa39e;
+  --accent: #fec5fb;
+  --accent-ink: #0e100f;
+  --accent2: #9d95ff;
+  --accent3: #0ae448;
+  --warn: #ff8709;
+  --danger: #ff5c5c;
+  --ok: #0ae448;
+}
+
+/* 日出日落：06:00–18:00 白昼，其余夜间；App 写入 data-mode。 */
+html[data-theme='solar'] {
+  --bg: #fff8ee;
+  --surface: #ffffff;
+  --surface2: #f6ead9;
+  --line: #e8d6c2;
+  --ink: #2a2118;
+  --muted: #6b5a48;
+  --subtle: #7e6c58;
+  --accent: #ff8a3d;
+  --accent-ink: #2a1608;
+  --accent2: #ffc53d;
+  --accent3: #68d6ad;
+  --warn: #e06d28;
+  --danger: #d92d20;
+  --ok: #0b9e3f;
+}
+html[data-theme='solar'][data-mode='night'] {
+  --bg: #090d17;
+  --surface: #111827;
+  --surface2: #182133;
+  --line: #263147;
+  --ink: #f4f7ff;
+  --muted: #a5b1c8;
+  --subtle: #8b99b4;
+  --accent: #5b8cff;
+  --accent-ink: #07101f;
+  --accent2: #8b5cf6;
+  --accent3: #22d3ee;
+  --warn: #ff9f45;
+  --danger: #ff5c5c;
+  --ok: #34d399;
+}
+
+html[data-theme='macaron'] {
+  --bg: #fff6ee;
+  --surface: #ffffff;
+  --surface2: #ffe9d8;
+  --line: #f1d6c2;
+  --ink: #3a2b2b;
+  --muted: #7a6262;
+  --subtle: #8b7272;
+  --accent: #ff8fa3;
+  --accent-ink: #2b1f22;
+  --accent2: #8ed9c8;
+  --accent3: #c9b6ff;
+  --warn: #ffab5e;
+  --danger: #d9536f;
+  --ok: #58b98f;
+}
+
+/* 极光：仅画布使用渐变，卡片保持实色。 */
+html[data-theme='aurora'] {
+  --bg: #070b18;
+  --surface: #0e1424;
+  --surface2: #151d31;
+  --line: #24304a;
+  --ink: #f2f6ff;
+  --muted: #a8b4d0;
+  --subtle: #93a0c0;
+  --accent: #6ef3d6;
+  --accent-ink: #06140f;
+  --accent2: #b69cff;
+  --accent3: #ff9bd2;
+  --warn: #ffb86b;
+  --danger: #ff6b8a;
+  --ok: #6ef3d6;
+  --bg-image: radial-gradient(120% 90% at 12% 8%, rgba(110, 243, 214, 0.14), transparent 58%),
+    radial-gradient(90% 80% at 92% 96%, rgba(182, 156, 255, 0.18), transparent 60%),
+    linear-gradient(160deg, #070b18 0%, #0b1020 46%, #06131a 100%);
+}
+
+html[data-theme='graphite'] {
+  --bg: #15171a;
+  --surface: #1c1f23;
+  --surface2: #24282d;
+  --line: #33383f;
+  --ink: #edeff2;
+  --muted: #a3abb4;
+  --subtle: #98a1ab;
+  --accent: #d4d9e0;
+  --accent-ink: #15171a;
+  --accent2: #ff9f45;
+  --accent3: #6ea8fe;
+  --warn: #ff9f45;
+  --danger: #ff6b6b;
+  --ok: #7dd3a0;
+}
+
+.app-shell {
+  background-color: var(--bg);
+  background-image: var(--bg-image, none);
+  background-attachment: fixed;
+}
+
+.app-main {
+  padding-left: max(1rem, env(safe-area-inset-left));
+  padding-right: max(0.75rem, env(safe-area-inset-right));
+}
+.app-rail {
+  padding-top: max(0.75rem, env(safe-area-inset-top));
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+  padding-right: max(0px, env(safe-area-inset-right));
+}
+@media (min-width: 768px) {
+  .app-main {
+    padding-left: max(1.75rem, env(safe-area-inset-left));
+    padding-right: max(1.5rem, env(safe-area-inset-right));
+  }
+}
+
+.clock-time {
+  font-size: clamp(80px, min(17vw, 34vh), 220px);
+}
+.clock-seconds {
+  font-size: clamp(22px, min(4vw, 8vh), 44px);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+}
+
+body {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  -webkit-tap-highlight-color: transparent;
+  transition: background 0.25s ease, color 0.25s ease;
+}
+
+::selection {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+:where(button, [role='switch'], [role='slider'], input, select, a):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@layer utilities {
+  .hide-scroll {
+    scrollbar-width: none;
+  }
+  .hide-scroll::-webkit-scrollbar {
+    display: none;
+  }
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+  }
+  .tile {
+    background: var(--surface2);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+  }
+  .eyebrow {
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 10px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--subtle);
+  }
+  .hard-shadow {
+    box-shadow: 4px 4px 0 var(--line);
+  }
+}
+
+/* BetterLyrics-style rows, solid colours: the sweep only fills text glyphs. */
+.lyrics {
+  --ly-active: var(--ink);
+  --ly-near: var(--muted);
+  --ly-far: var(--subtle);
+  --ly-fill: var(--accent);
+  position: relative;
+  overflow: hidden;
+  height: 100%;
+}
+.lyrics[data-variant='immersive'] {
+  --ly-active: #fffce1;
+  --ly-near: #b9b8a8;
+  --ly-far: #7a796d;
+  --ly-fill: #0ae448;
+}
+.lyrics-track {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 0;
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+.lyrics-row {
+  margin: 0;
+  color: var(--ly-far);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.45;
+  text-align: center;
+  transition: color 0.3s ease, font-size 0.3s ease;
+}
+.lyrics-row.is-near { color: var(--ly-near); }
+.lyrics-row.is-active { color: var(--ly-active); font-size: 17px; font-weight: 700; }
+.lyrics[data-variant='immersive'] .lyrics-row { font-size: 16px; }
+.lyrics[data-variant='immersive'] .lyrics-row.is-near { font-size: 18px; }
+.lyrics[data-variant='immersive'] .lyrics-row.is-active { font-size: 27px; }
+.lyrics[data-variant='mini'] .lyrics-row { text-align: left; }
+
+@media (max-width: 640px) {
+  .lyrics[data-variant='immersive'] .lyrics-row { font-size: 13px; }
+  .lyrics[data-variant='immersive'] .lyrics-row.is-near { font-size: 15px; }
+  .lyrics[data-variant='immersive'] .lyrics-row.is-active { font-size: 21px; }
+}
+
+.lyric-sweep,
+.lyric-word.is-now {
+  background-image: linear-gradient(
+    90deg,
+    var(--ly-fill) 0%,
+    var(--ly-fill) var(--lyric-pct, 0%),
+    var(--ly-active) var(--lyric-pct, 0%),
+    var(--ly-active) 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+}
+.lyric-word.is-done { color: var(--ly-active); }
+
+.range {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--line);
+  outline: none;
+}
+.range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 2px;
+  background: var(--accent);
+}
+
+/* The media scene is always dark, so its slider must not follow light themes. */
+.range-dark {
+  background: #2a302c;
+}
+.range-dark::-webkit-slider-thumb {
+  background: #0ae448;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
+/* Short landscape screens: keep the immersive player inside the viewport. */
+@media (max-height: 520px) {
+  .media-left { gap: 6px; }
+  .media-cover { width: 96px !important; }
+  .media-title { font-size: 22px !important; }
+  .media-skip { height: 40px; width: 40px; }
+  .media-play { height: 48px; width: 48px; }
+}
+
+
+/* Controlled vertical pager: real gap between page slots, drag is damped by hand.
+   Only the active page shows content, so the next page never appears mid-swipe. */
+.pager {
+  touch-action: none;
+}
+.pager-track {
+  will-change: transform;
+}
+.pager-page {
+  contain: layout paint;
+}
+.pager-page:not(.is-active) {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* Quick-action tiles use the same pager; only the current tile page shows content. */
+.quick-track {
+  will-change: transform;
+}
+.quick-page:not(.is-active) {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* The Android receiver is landscape and short; every page fills that viewport. */
+@media (orientation: landscape) and (max-height: 560px) {
+  .app-main {
+    padding-left: max(8px, env(safe-area-inset-left));
+    padding-right: max(8px, env(safe-area-inset-right));
+    padding-top: 6px;
+    padding-bottom: 6px;
+  }
+  .app-rail {
+    padding-top: 6px;
+    padding-bottom: 6px;
+  }
+  .clock-card {
+    padding: 10px;
+  }
+  .clock-time {
+    font-size: clamp(64px, min(15vw, 30vh), 150px);
+  }
+  .clock-seconds {
+    font-size: clamp(18px, min(3vw, 6vh), 32px);
+  }
+  .metric-strip {
+    gap: 6px;
+  }
+  .metric-strip > button {
+    padding: 7px 9px;
+  }
+  .metric-strip > button > span:nth-child(2) {
+    font-size: 20px;
+  }
+  .home-side {
+    grid-template-rows: minmax(0, 1.2fr) minmax(0, 0.8fr);
+    gap: 6px;
+  }
+  .home-media {
+    padding: 9px;
+  }
+  .home-media-visual {
+    flex: 1 1 64px;
+    min-height: 64px;
+    margin-top: 6px;
+    margin-bottom: 6px;
+  }
+  .home-media-art {
+    width: 44px !important;
+    height: 44px !important;
+  }
+  .quick-actions {
+    padding: 7px;
+  }
+  .quick-card {
+    padding: 6px;
+  }
+  .quick-card > span:first-child {
+    width: 40px;
+    height: 40px;
+  }
+  .quick-card > span:first-child svg {
+    width: 22px;
+    height: 22px;
+  }
+  .quick-card > span:last-child {
+    font-size: 12px;
+  }
+  .monitor-layout {
+    flex-direction: row;
+    gap: 6px;
+  }
+  .monitor-metrics {
+    flex: 0 0 42%;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: minmax(0, 1fr);
+    gap: 6px;
+  }
+  .monitor-metric {
+    min-height: 0;
+    padding: 7px;
+  }
+  .monitor-metric svg {
+    width: 100%;
+    height: auto;
+  }
+  .monitor-metric p {
+    font-size: 18px;
+  }
+  .monitor-processes {
+    min-width: 0;
+    padding: 8px;
+  }
+  .monitor-processes > div:first-child {
+    padding-bottom: 6px;
+  }
+  .monitor-processes h2 {
+    font-size: 13px;
+  }
+  .monitor-list > div {
+    padding-top: 3px;
+    padding-bottom: 3px;
+  }
+  .monitor-list p,
+  .monitor-list span {
+    font-size: 11px;
+  }
+  .scenes-cards {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .scene-card {
+    padding: 8px;
+  }
+  .scene-card h2 {
+    font-size: 15px;
+  }
+  .scene-card p,
+  .scene-card span {
+    font-size: 11px;
+  }
+}
+
+
+/* Component feedback: panels and buttons settle with a small overshoot. */
+.card button,
+.metric-strip > button,
+.quick-card,
+.scene-card button,
+.monitor-processes button {
+  transition: transform 320ms cubic-bezier(0.34, 1.56, 0.64, 1), background-color 180ms ease, border-color 180ms ease, color 180ms ease;
+}
+.card button:hover,
+.metric-strip > button:hover,
+.quick-card:hover,
+.scene-card button:hover,
+.monitor-processes button:hover {
+  transform: translate3d(0, -2px, 0) scale(1.03);
+}
+.card button:active,
+.metric-strip > button:active,
+.quick-card:active,
+.scene-card button:active,
+.monitor-processes button:active {
+  transform: translate3d(0, 1px, 0) scale(0.94);
+  transition-duration: 110ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  .card button,
+  .metric-strip > button,
+  .quick-card,
+  .scene-card button,
+  .monitor-processes button {
+    transition: none;
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "id": "sample-sys",
+  "name": "系统样本卡",
+  "version": "0.1.0",
+  "description": "演示扩展协议：沙箱 iframe 通过 postMessage 接收宿主推送的实时状态。",
+  "icon": "cpu",
+  "entry": "index.html",
+  "width": 320,
+  "height": 210,
+  "permissions": ["state.read", "media.control", "volume.control"]
+}

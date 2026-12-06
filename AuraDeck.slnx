@@ -3,6 +3,9 @@
   <Folder Name="/apps/agent/">
     <Project Path="apps/agent/AuraDeck.Agent.csproj" />
   </Folder>
+  <Folder Name="/apps/installer/">
+    <Project Path="apps/installer/AuraDeck.Installer.csproj" />
+  </Folder>
   <Folder Name="/apps/shell/">
     <Project Path="apps/shell/AuraDeck.Shell.csproj" />
   </Folder>

@@ -75,6 +75,10 @@ public sealed class AuraConfig
     public bool VoiceEnabled { get; set; }
     /// <summary>Pairing token required for non-loopback (LAN) requests; generated on first run.</summary>
     public string NetworkToken { get; set; } = "";
+    /// <summary>Open the receiver app and the USB tunnel when a phone is plugged in.</summary>
+    public bool UsbAutoLaunch { get; set; } = true;
+    /// <summary>adb executable for the USB auto launch; empty means auto-detect.</summary>
+    public string AdbPath { get; set; } = "";
     public WeatherConfig Weather { get; set; } = new();
     public List<ShortcutConfig> Shortcuts { get; set; } = [];
     public List<SceneConfig> Scenes { get; set; } = [];
@@ -117,6 +121,7 @@ public sealed class AuraConfig
         cfg.Version = string.IsNullOrWhiteSpace(cfg.Version) ? "0.1.0" : cfg.Version.Trim();
         cfg.NetworkToken = (cfg.NetworkToken ?? "").Trim();
         if (cfg.NetworkToken.Length > 128) cfg.NetworkToken = cfg.NetworkToken[..128];
+        cfg.AdbPath = (cfg.AdbPath ?? "").Trim();
 
         cfg.Weather ??= new WeatherConfig();
         cfg.Weather.Lat = double.IsFinite(cfg.Weather.Lat) ? Math.Clamp(cfg.Weather.Lat, -90, 90) : 31.2304;

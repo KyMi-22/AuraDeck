@@ -163,6 +163,37 @@ internal sealed class AgentController : IDisposable
         return false;
     }
 
+    /// <summary>
+    /// Stops the agent this shell started: quitting from the tray must leave nothing running.
+    /// An agent that was already up before the shell started is left alone.
+    /// </summary>
+    public void StopAgent()
+    {
+        var process = _agentProcess;
+        _agentProcess = null;
+        if (process is null)
+        {
+            return;
+        }
+
+        try
+        {
+            if (!process.HasExited)
+            {
+                process.Kill(entireProcessTree: true);
+                process.WaitForExit(3000);
+            }
+        }
+        catch (Exception)
+        {
+            // The agent may already be gone; nothing else to do while shutting down.
+        }
+        finally
+        {
+            process.Dispose();
+        }
+    }
+
     public void Dispose()
     {
         if (_disposed)
@@ -172,9 +203,6 @@ internal sealed class AgentController : IDisposable
 
         _disposed = true;
         _http.Dispose();
-
-        // The agent is meant to outlive the shell, so only the handle is released.
-        _agentProcess?.Dispose();
-        _agentProcess = null;
+        StopAgent();
     }
 }

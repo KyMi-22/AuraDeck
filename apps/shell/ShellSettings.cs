@@ -23,7 +23,7 @@ internal sealed class ShellSettings
     public int Width { get; set; } = 1280;
 
     [JsonPropertyName("height")]
-    public int Height { get; set; } = 800;
+    public int Height { get; set; } = 720;
 
     [JsonPropertyName("maximized")]
     public bool Maximized { get; set; }

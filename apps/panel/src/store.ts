@@ -66,7 +66,7 @@ export const useApp = create<AppStore>((set) => ({
   config: null,
   extensions: [],
   page: initialPage,
-  theme: storedTheme ?? 'solar',
+  theme: storedTheme ?? 'paper',
   connected: false,
   activeScene: null,
   spectrum: [],

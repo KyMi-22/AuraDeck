@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>AuraDeck.Setup</AssemblyName>
+    <ApplicationIcon>..\..\assets\auradeck.ico</ApplicationIcon>
+    <RootNamespace>AuraDeck.Installer</RootNamespace>
+    <Version>0.4.0</Version>
+    <Product>AuraDeck</Product>
+    <Description>AuraDeck installer: unpacks the app, optionally adds the gesture model and a desktop shortcut.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Built by scripts/release.ps1; absent in a plain source build. -->
+    <EmbeddedResource Include="payload\core.zip" LogicalName="payload-core.zip" Condition="Exists('payload\core.zip')" />
+    <EmbeddedResource Include="payload\gesture.zip" LogicalName="payload-gesture.zip" Condition="Exists('payload\gesture.zip')" />
+  </ItemGroup>
+
+</Project>

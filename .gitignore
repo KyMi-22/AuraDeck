@@ -11,9 +11,16 @@ pnpm-lock.yaml.tmp
 
 # Build output
 dist/
+build/
+release/
 apps/agent/wwwroot/
 apps/panel/dist/
+apps/installer/payload/
 *.log
+
+# e2e scratch output
+apps/panel/qoder-extension.png
+apps/panel/pager-test.json
 
 # Local data
 .config/

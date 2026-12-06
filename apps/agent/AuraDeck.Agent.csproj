@@ -8,6 +8,7 @@
     <OutputType>Exe</OutputType>
     <RootNamespace>AuraDeck.Agent</RootNamespace>
     <AssemblyName>AuraDeck.Agent</AssemblyName>
+    <ApplicationIcon>..\..\assets\auradeck.ico</ApplicationIcon>
     <Product>AuraDeck</Product>
     <Version>0.4.0</Version>
     <Description>AuraDeck host: Windows telemetry, media, scenes and the panel API.</Description>

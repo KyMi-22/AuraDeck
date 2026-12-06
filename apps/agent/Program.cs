@@ -83,6 +83,11 @@ builder.Services.AddSingleton<SceneEngine>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<SceneEngine>());
 builder.Services.AddSingleton<ShortcutService>();
 builder.Services.AddSingleton<QuickActionService>();
+builder.Services.AddSingleton(sp => new UsbLaunchService(
+    sp.GetRequiredService<ILogger<UsbLaunchService>>(),
+    sp.GetRequiredService<ConfigStore>(),
+    port,
+    reversePort));
 builder.Services.AddSingleton<ExtensionCatalog>();
 builder.Services.AddHostedService<TelemetryLoop>();
 builder.Services.AddHttpClient("weather", client =>
@@ -189,6 +194,10 @@ app.Use(async (ctx, next) =>
 var eventHub = app.Services.GetRequiredService<EventHub>();
 app.Services.GetRequiredService<ExtensionCatalog>().Changed += () =>
     eventHub.Publish("extensions", JsonSerializer.Serialize(new { ts = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() }));
+
+var usbLaunch = app.Services.GetRequiredService<UsbLaunchService>();
+app.Lifetime.ApplicationStarted.Register(usbLaunch.Start);
+app.Lifetime.ApplicationStopping.Register(usbLaunch.Dispose);
 
 var voiceService = app.Services.GetRequiredService<VoiceService>();
 if (app.Services.GetRequiredService<ConfigStore>().Get().VoiceEnabled) voiceService.Start();

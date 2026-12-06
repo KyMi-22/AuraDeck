@@ -27,6 +27,23 @@ AuraDeck 是独立项目，参考 [PhoneBox](https://github.com/ersinkoc/phonebo
 - **扩展热重载**：扩展目录变化自动刷新列表与打开中的预览；`tools/new-extension.mjs` 可生成脚手架。
 - **双端同源**：桌面用 WebView2 托盘壳（自动拉起 Agent、记忆窗口位置，缺失时回退 Edge `--app`）；手机用原生接收端走 USB 或 Wi‑Fi。
 
+## 安装前准备
+
+| 项目 | 要求 | 说明 |
+|---|---|---|
+| 系统 | Windows 11（10.0.19041+） | Agent 采集依赖 WinRT / GSMTC / WASAPI |
+| .NET | .NET 10 **运行时**（自行构建需要 SDK） | 安装包为框架依赖发布，不带运行时 |
+| WebView2 | Microsoft Edge WebView2 运行时 | 托盘壳 `AuraDeck.Shell.exe` 需要 |
+| Node | Node 20+ 与 pnpm | 仅源码构建面板时需要 |
+| adb | Android platform-tools | 可选；USB 自动打开手机端需要 |
+| 手机（可选） | Android 7.0+（minSdk 24），开启 USB 调试 | 接收端 |
+
+- 默认安装位置：`D:\AuraDeck`；安装器可改路径，并默认创建桌面快捷方式 `AuraDeck.lnk`。
+- 端口：`17860` 回环 HTTP（桌面面板与 `adb reverse`）；`17861` 局域网 HTTPS（`scripts/run.ps1 -Lan`）。
+- 数据目录：`%APPDATA%\AuraDeck`（`config.json`、`extensions/`、`lan-cert.pfx`）。删掉即恢复出厂。
+- 权限：日常运行**不需要**管理员；只有「清理内存」需要——以管理员启动 Agent 时直接清理，否则点击时弹一次 UAC。
+- adb 不在 PATH 时，可在 `config.json` 设置 `adbPath`，或设环境变量 `AURADECK_ADB`；`usbAutoLaunch` 默认开启。
+
 ## 快速开始
 
 前置：Windows 11、.NET 10 SDK、Node 20+ 与 pnpm。
@@ -121,6 +138,32 @@ scripts/                开发 / 构建 / 启动 / 手机连接 / 冒烟检查
 - 扩展：`%APPDATA%\AuraDeck\extensions\<id>\manifest.json` + `index.html`。扩展在 `sandbox="allow-scripts"` iframe 中运行，只能通过 `postMessage` 接收宿主推送的状态。
 - Android 构建/安装/配对见 [docs/ANDROID.md](docs/ANDROID.md)，协议细节见 [docs/PROTOCOL.md](docs/PROTOCOL.md)。
 - 出站连接：Open-Meteo（天气，每 15 分钟）与 LRCLIB（歌词，可在工作台关闭；只发送当前曲名/艺人/专辑/时长）。没有遥测与账号。
+
+## 用 AI 安装
+
+把下面这段连同仓库地址交给 AI：
+
+> 你要在一台 Windows 11 机器上安装并验证 AuraDeck。默认安装路径 `D:/AuraDeck`。
+> 1. 确认前置：.NET 10 运行时、WebView2 运行时；缺失就告诉我缺什么，不要自行安装系统级组件。adb 可选（USB 自动打开手机端需要）。
+> 2. 下载 release 里的 `AuraDeck-Setup.exe` 与 `AuraDeck-Android.apk`（release 只包含这两个文件）。
+> 3. 运行安装器，安装位置保持默认 `D:/AuraDeck`，勾选「创建桌面快捷方式」；手势模型默认不装（可选，约 38 MB）。
+> 4. 安装完成后确认桌面出现 `AuraDeck.lnk`，双击应静默启动托盘壳并在后台拉起 Agent；访问 `http://127.0.0.1:17860` 应看到面板，默认主题为纸白、窗口为横屏。
+> 5. 手机端：把 `AuraDeck-Android.apk` 装到**我指定的那一台设备**（`adb -s <序列号> install -r AuraDeck-Android.apk`），插上 USB 后电脑端会自动打开手机端 App。
+> 约束：不要配置开机自启或后台服务；不要修改系统设置；不要触发需要管理员授权的功能（清理内存）——那一步交给我自己点；需要我确认的操作先停下来问我。
+
+## 用 AI 开发扩展
+
+把下面这段交给 AI 即可开始：
+
+> 你要为 AuraDeck 写一个扩展，目录放在 `%APPDATA%\AuraDeck\extensions\<id>\`（目录名必须等于 manifest 的 `id`）。先读仓库里的 `docs/EXTENSIONS.md`。
+> 硬性规范：
+> - **不展示标题**：不画品牌标题、副标题；宿主也不渲染标题栏，只在右上角悬浮一个返回按钮，右上角留约 `3.2rem` 空白。
+> - **主题跟随宿主**：不要写死颜色；用同名 CSS 变量（`--bg --surface --surface2 --line --ink --muted --subtle --accent --accent-ink --accent2 --accent3 --warn --danger --ok`），并监听宿主推送的 `{ type: 'auradeck:theme', theme, mode, tokens }` 写入 `:root`。
+> - **沙箱**：`sandbox="allow-scripts"`，无同源；不能访问 `localStorage`、Cookie、`/api/*`，一切经 `postMessage`。
+> - 协议：加载后 `window.parent.postMessage({ type: 'auradeck:ready' }, '*')`；调用宿主用 `{ type: 'auradeck:call', id, method, params }`，结果在 `{ type: 'auradeck:result', id, ok, data | error }`。
+> - 权限只能声明：`state.read`、`media.control`、`volume.control`、`scenes.activate`、`shortcuts.run`、`qoder.read`；未声明的调用会被宿主拒绝。
+> - 动态文本一律 `textContent`，禁止 `innerHTML`。
+> 交付：`manifest.json`（`id/name/version/description/icon/entry/width/height/permissions`）+ `index.html`（可内联样式脚本）。改完保存即热重载；自测用 `node apps/panel/scripts/e2e-extension.mjs`（需 Agent 在运行）。
 
 ## 安全边界（当前）
 

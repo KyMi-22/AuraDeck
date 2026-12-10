@@ -19,10 +19,14 @@ public sealed class SceneEngine(
     private readonly object _gate = new();
     private readonly Dictionary<string, long> _lastFired = new(StringComparer.OrdinalIgnoreCase);
     private readonly LinkedList<SceneHistoryEntry> _history = new();
+    private const long ProcessExitGraceMs = 4000;
     private HashSet<string> _previous = new(StringComparer.OrdinalIgnoreCase);
     private VolumeSnapshot? _restoreVolume;
     private volatile string? _active;
     private string? _activeName;
+    private bool _activeManual;
+    private bool _activeSawFullscreen;
+    private long _activeMissingSince;
 
     public string? ActiveId => _active;
 
@@ -44,19 +48,46 @@ public sealed class SceneEngine(
                 var onAc = power.OnAc;
                 var front = foreground.Snapshot;
                 var scenes = config.Get().Scenes;
+                var current = CurrentProcesses();
                 var activeScene = _active is { } activeId
                     ? scenes.FirstOrDefault(scene => scene.Id.Equals(activeId, StringComparison.OrdinalIgnoreCase))
                     : null;
 
-                // Fullscreen scenes end when the window or the gate goes away.
-                if (activeScene?.Trigger?.FullscreenOnly == true
-                    && (!SceneMatcher.FullscreenMatch(activeScene, front.Process, front.Fullscreen)
-                        || !Gates(activeScene, now, onAc)))
+                if (activeScene is not null)
                 {
-                    Leave("fullscreen ended", manual: false);
+                    var fullscreenMatch = activeScene.Trigger?.FullscreenOnly == true
+                        && SceneMatcher.FullscreenMatch(activeScene, front.Process, front.Fullscreen);
+                    if (fullscreenMatch) _activeSawFullscreen = true;
+
+                    var running = SceneMatcher.AnyTriggerRunning(activeScene, current);
+                    // Processes can disappear for a sample while a launcher restarts them.
+                    if (!running && _activeMissingSince == 0)
+                        _activeMissingSince = Environment.TickCount64;
+                    var missingFor = running || _activeMissingSince == 0
+                        ? 0
+                        : Environment.TickCount64 - _activeMissingSince;
+
+                    var exit = SceneLifecycle.Evaluate(
+                        activeScene,
+                        _activeManual,
+                        _activeSawFullscreen,
+                        fullscreenMatch,
+                        Gates(activeScene, now, onAc),
+                        running,
+                        missingFor,
+                        ProcessExitGraceMs);
+
+                    if (exit != SceneExitReason.None)
+                        Leave(exit switch
+                        {
+                            SceneExitReason.FullscreenEnded => "fullscreen ended",
+                            SceneExitReason.GateEnded => "gate ended",
+                            _ => "process ended",
+                        }, manual: false);
+                    else if (running)
+                        _activeMissingSince = 0;
                 }
 
-                var current = CurrentProcesses();
                 foreach (var scene in SceneMatcher.Started(_previous, current, scenes))
                 {
                     // Fullscreen scenes enter on the fullscreen transition, not on process start.
@@ -98,6 +129,15 @@ public sealed class SceneEngine(
         return scene;
     }
 
+    /// <summary>Re-apply an active scene after an edit, preserving whether it was auto or manual.</summary>
+    public SceneConfig? Refresh(string id)
+    {
+        var scene = config.Get().Scenes.FirstOrDefault(s => s.Id.Equals(id, StringComparison.OrdinalIgnoreCase));
+        if (scene is null) return null;
+        Fire(scene, "refresh", manual: _activeManual);
+        return scene;
+    }
+
     public void Leave() => Leave("manual", manual: true);
 
     public void Leave(string reason, bool manual)
@@ -108,6 +148,9 @@ public sealed class SceneEngine(
             Record("leave", _active, _activeName ?? _active, reason, manual);
             _active = null;
             _activeName = null;
+            _activeManual = false;
+            _activeSawFullscreen = false;
+            _activeMissingSince = 0;
             RestoreVolumeLocked();
         }
         hub.Publish("scene", JsonSerializer.Serialize(new { kind = "leave", reason, manual }, Json));
@@ -120,6 +163,9 @@ public sealed class SceneEngine(
             RestoreVolumeLocked();
             _active = scene.Id;
             _activeName = scene.Name;
+            _activeManual = manual;
+            _activeSawFullscreen = false;
+            _activeMissingSince = 0;
             _lastFired[scene.Id] = Environment.TickCount64;
             Record("enter", scene.Id, scene.Name, reason, manual);
             if (scene.RestoreVolume) _restoreVolume = volume.Read();

@@ -54,6 +54,20 @@ public sealed class SceneScheduleTests
     }
 
     [Fact]
+    public void AnyTriggerRunning_NormalizesNamesAndIgnoresOtherProcesses()
+    {
+        var scene = new SceneConfig
+        {
+            Id = "game",
+            Trigger = new SceneTrigger { Match = ["Steam", "game.exe"] },
+        };
+
+        Assert.True(SceneMatcher.AnyTriggerRunning(scene, new[] { "steam.exe", "chrome.exe" }));
+        Assert.True(SceneMatcher.AnyTriggerRunning(scene, new[] { "GAME.EXE" }));
+        Assert.False(SceneMatcher.AnyTriggerRunning(scene, new[] { "chrome.exe" }));
+    }
+
+    [Fact]
     public void FullscreenMatch_RequiresFullscreenAndProcess()
     {
         var scene = new SceneConfig

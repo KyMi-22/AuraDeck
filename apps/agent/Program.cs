@@ -413,7 +413,7 @@ app.MapPut("/api/scenes/{id}", (string id, SceneRequest body, ConfigStore cfg, S
     if (updated is null) return Results.BadRequest(new { error = "the scene could not be saved" });
     if (engine.ActiveId?.Equals(updated.Id, StringComparison.OrdinalIgnoreCase) == true)
     {
-        if (updated.Enabled) engine.Activate(updated.Id);
+        if (updated.Enabled) engine.Refresh(updated.Id);
         else engine.Leave();
     }
     return Results.Ok(new { ok = true });

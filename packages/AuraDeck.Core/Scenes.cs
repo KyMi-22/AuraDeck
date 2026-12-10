@@ -73,6 +73,15 @@ public static class SceneMatcher
         return hits;
     }
 
+    /// <summary>True while any configured trigger process is still running.</summary>
+    public static bool AnyTriggerRunning(SceneConfig scene, IReadOnlyCollection<string> current)
+    {
+        var running = ToSet(current);
+        return (scene.Trigger?.Match ?? [])
+            .Select(Normalize)
+            .Any(name => name.Length > 0 && running.Contains(name));
+    }
+
     /// <summary>True when the foreground process name matches one of the trigger names.</summary>
     public static bool MatchesProcess(IEnumerable<string> match, string? processName)
     {

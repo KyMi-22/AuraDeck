@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { api } from './api';
-import { useApp } from '../store';
-import type { DeckState, SceneEvent } from './types';
+import { KNOWN_PAGES, useApp } from '../store';
+import type { DeckState, PageId, SceneEvent } from './types';
 
 function handleVoice(event: { text?: string; intent: string; target?: string | null }) {
   const app = useApp.getState();
@@ -39,18 +39,58 @@ function handleVoice(event: { text?: string; intent: string; target?: string | n
   }
 }
 
+let sceneReturnPage: PageId | null = null;
+let sceneTargetPage: PageId | null = null;
+
+function asPage(value: string | undefined): PageId | null {
+  return value && (KNOWN_PAGES as string[]).includes(value) ? value as PageId : null;
+}
+
+function sceneLeaveText(reason?: string): string {
+  switch (reason) {
+    case 'process ended': return '已退出场景 · 进程结束';
+    case 'gate ended': return '已退出场景 · 条件失效';
+    case 'fullscreen ended': return '已退出场景 · 全屏结束';
+    default: return '已退出场景';
+  }
+}
+
 function handleScene(event: SceneEvent) {
-  const { setPage, toast, setActiveScene } = useApp.getState();
+  const state = useApp.getState();
   if (event.kind === 'leave') {
-    setActiveScene(null);
-    toast('已退出场景', 'ok');
+    state.setActiveScene(null);
+    // Restore the page the scene navigated away from, but never hijack a manual detour.
+    if (sceneTargetPage && sceneReturnPage && state.page === sceneTargetPage) {
+      state.setPage(sceneReturnPage);
+    }
+    sceneTargetPage = null;
+    sceneReturnPage = null;
+    state.toast(sceneLeaveText(event.reason), 'ok');
     return;
   }
-  setActiveScene(event.sceneId ?? null);
-  if (event.name) toast(`${event.name}${event.manual ? ' 已激活' : ' 场景触发'}`, 'ok');
+
+  const enterPage = state.page;
+  state.setActiveScene(event.sceneId ?? null);
+  if (event.name) state.toast(`${event.name}${event.manual ? ' 已激活' : ' 场景触发'}`, 'ok');
+
+  let navigated: PageId | null = null;
   for (const action of event.actions ?? []) {
-    if (action.type === 'navigate') setPage(action.target as never);
-    if (action.type === 'toast' && action.message) toast(action.message, 'ok');
+    if (action.type === 'navigate') {
+      const target = asPage(action.target);
+      if (target) {
+        navigated = target;
+        state.setPage(target);
+      }
+    }
+    if (action.type === 'toast' && action.message) state.toast(action.message, 'ok');
+  }
+
+  if (navigated && navigated !== enterPage) {
+    sceneReturnPage = enterPage;
+    sceneTargetPage = navigated;
+  } else {
+    sceneReturnPage = null;
+    sceneTargetPage = null;
   }
 }
 

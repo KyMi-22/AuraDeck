@@ -347,6 +347,68 @@ body {
   }
 }
 
+/* Narrow portrait browsers: tighten scene cards instead of letting badges wrap vertically. */
+@media (max-width: 480px) {
+  .scenes-cards {
+    gap: 6px;
+  }
+  .scene-card {
+    padding: 8px;
+  }
+  .scene-card__icon {
+    height: 32px;
+    width: 32px;
+    border-radius: 10px;
+  }
+  .scene-card__icon svg {
+    height: 16px;
+    width: 16px;
+  }
+  .scene-card h2 {
+    font-size: 14px;
+    line-height: 1.2;
+  }
+  .scene-card__id {
+    display: none;
+  }
+  .scene-card__badge {
+    font-size: 10px;
+    padding: 3px 5px;
+  }
+  .scene-card__chip {
+    font-size: 10px;
+    padding: 2px 4px;
+  }
+  .scene-card__action {
+    font-size: 10px;
+    gap: 4px;
+    padding: 3px 5px;
+  }
+  .scene-card__foot {
+    padding-top: 6px;
+  }
+  .scene-card__foot span,
+  .scene-card__foot button {
+    font-size: 10px;
+  }
+  .scene-card__foot button {
+    padding: 4px 6px;
+  }
+  .scene-card .mt-4 {
+    margin-top: 8px;
+  }
+  .scene-card .mt-3 {
+    margin-top: 6px;
+  }
+  .scene-card .mt-2 {
+    margin-top: 4px;
+  }
+  .scene-card .eyebrow {
+    font-size: 9px;
+    letter-spacing: 0.1em;
+  }
+}
+
 /* Short landscape screens: keep the immersive player inside the viewport. */
 @media (orientation: landscape) and (max-height: 560px) {
   .media-immersive__head {

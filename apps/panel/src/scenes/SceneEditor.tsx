@@ -7,6 +7,7 @@ import type { LucideIcon } from 'lucide-react';
 import { Icon } from '../components/Icon';
 import { api } from '../lib/api';
 import { useApp } from '../store';
+import { timeWindowIncomplete } from '../lib/scenes';
 import type { SceneAction, SceneActionType, SceneDraft, SceneInfo } from '../lib/types';
 
 const ICONS: { name: string; label: string; glyph: LucideIcon }[] = [
@@ -134,6 +135,7 @@ export function SceneEditor({ scene, onClose }: SceneEditorProps) {
   const [runners, setRunners] = useState<string[]>([]);
   const [runnersState, setRunnersState] = useState<'loading' | 'ready' | 'error'>('loading');
   const [busy, setBusy] = useState(false);
+  const windowIncomplete = timeWindowIncomplete(draft.timeStart, draft.timeEnd);
 
   useEffect(() => {
     let alive = true;
@@ -186,6 +188,10 @@ export function SceneEditor({ scene, onClose }: SceneEditorProps) {
     }
     if (draft.processes.length === 0) {
       toast('请至少添加一个触发进程', 'danger');
+      return;
+    }
+    if (timeWindowIncomplete(draft.timeStart, draft.timeEnd)) {
+      toast('时间窗需要同时填写开始与结束', 'danger');
       return;
     }
     const parsedCooldown = Math.round(Number(cooldown));
@@ -388,7 +394,7 @@ export function SceneEditor({ scene, onClose }: SceneEditorProps) {
                     type="time"
                     value={draft.timeStart}
                     onChange={(event) => patch({ timeStart: event.target.value })}
-                    className={`${FIELD} mt-1 w-full font-mono`}
+                    className={`${FIELD} mt-1 w-full font-mono ${windowIncomplete ? 'border-warn' : ''}`}
                   />
                 </label>
                 <label className="block text-sm text-subtle">
@@ -397,9 +403,12 @@ export function SceneEditor({ scene, onClose }: SceneEditorProps) {
                     type="time"
                     value={draft.timeEnd}
                     onChange={(event) => patch({ timeEnd: event.target.value })}
-                    className={`${FIELD} mt-1 w-full font-mono`}
+                    className={`${FIELD} mt-1 w-full font-mono ${windowIncomplete ? 'border-warn' : ''}`}
                   />
                 </label>
+                <p className={`text-sm sm:col-span-2 ${windowIncomplete ? 'text-warn' : 'text-subtle'}`}>
+                  {windowIncomplete ? '时间窗需要同时填写开始与结束，否则不会生效。' : '两端同时填写才生效；跨夜可设 22:00–06:00。'}
+                </p>
               </div>
             </div>
 

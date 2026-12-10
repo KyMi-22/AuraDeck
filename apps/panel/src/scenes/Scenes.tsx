@@ -112,7 +112,7 @@ export function ScenesScene() {
                     <span className="flex items-center gap-1 rounded bg-surface2 px-1.5 py-1 font-mono text-sm text-muted"><Clock3 size={11} /> {windowLabel}</span>
                   )}
                   {windowBroken && (
-                    <span className="flex items-center gap-1 rounded bg-warn/15 px-1.5 py-1 font-mono text-sm text-warn"><Clock3 size={11} /> 时间窗不完整</span>
+                    <span className="flex items-center gap-1 rounded bg-surface2 px-1.5 py-1 font-mono text-sm text-warn"><Clock3 size={11} /> 时间窗不完整</span>
                   )}
                   {scene.power && (
                     <span className="flex items-center gap-1 rounded bg-surface2 px-1.5 py-1 font-mono text-sm text-muted">

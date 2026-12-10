@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { activeIndex, lineEnd, parseSynced, plainLines } from './lyrics';
+import { activeIndex, GAP_MIN_MS, lineEnd, lineGap, parseSynced, plainLines } from './lyrics';
 
 describe('lyrics parser', () => {
   it('parses stamps, offsets and multiple timestamps', () => {
@@ -22,7 +22,21 @@ describe('lyrics parser', () => {
     expect(activeIndex(lines, 500)).toBe(-1);
     expect(activeIndex(lines, 2100)).toBe(1);
     expect(activeIndex(lines, 9999)).toBe(2);
-    expect(lineEnd(lines, 1, 0)).toBe(3000);
+    expect(lineEnd(lines, 1)).toBe(3000);
+  });
+
+  it('caps the sweep across a long instrumental gap', () => {
+    const lines = parseSynced('[00:01.00]first line\n[00:31.00]second line');
+    expect(lines[0].endMs).toBeGreaterThan(1000);
+    expect(lines[0].endMs).toBeLessThanOrEqual(9000);
+    expect(lineGap(lines, 0)).toBeGreaterThan(GAP_MIN_MS);
+    expect(lines[1].endMs).toBeGreaterThan(lines[1].ms);
+  });
+
+  it('keeps the last line sweep bounded and derives gaps only between lines', () => {
+    const lines = parseSynced('[00:01.00]only line');
+    expect(lines[0].endMs).toBeGreaterThan(lines[0].ms);
+    expect(lineGap(lines, 0)).toBe(0);
   });
 
   it('falls back to plain lines', () => {

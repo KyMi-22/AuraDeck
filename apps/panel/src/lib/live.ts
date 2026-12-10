@@ -147,16 +147,28 @@ export function useLyrics() {
 
   useEffect(() => {
     if (!media?.title) { setLyrics(null); return; }
+
+    // A new track must never keep showing the previous track's lyrics while LRCLIB
+    // is still answering. Requests are sequenced so a slow old response is ignored.
     let alive = true;
+    let request = 0;
+    setLyrics(null);
+
     const load = async () => {
+      const id = ++request;
       try {
         const result = await api.lyrics();
-        if (alive) setLyrics(result);
-      } catch { /* agent offline or LRCLIB unavailable */ }
+        if (alive && id === request) setLyrics(result);
+      } catch {
+        if (alive && id === request) {
+          setLyrics({ status: 'error', synced: null, plain: null, instrumental: false, title: null, artist: null });
+        }
+      }
     };
+
     void load();
     const timer = window.setInterval(load, 60_000);
-    return () => { alive = false; window.clearInterval(timer); };
+    return () => { alive = false; request++; window.clearInterval(timer); };
   }, [key, setLyrics, media?.title]);
 }
 

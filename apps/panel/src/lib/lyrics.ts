@@ -7,12 +7,20 @@ export interface LyricWord {
 
 export interface LyricLine {
   ms: number;
+  /** Visual sweep end. Capped so a long instrumental gap does not make one line crawl. */
+  endMs: number;
   text: string;
   words: LyricWord[] | null;
 }
 
+/** A gap longer than this between one line's sweep end and the next line gets a marker. */
+export const GAP_MIN_MS = 4500;
+const MIN_LINE_FILL_MS = 2200;
+const MAX_LINE_FILL_MS = 8000;
+
 const LINE_TAG = /\[(\d{1,3}):(\d{1,2})(?:[.:](\d{1,3}))?\]/g;
 const WORD_TAG = /<(\d{1,3}):(\d{1,2})(?:[.:](\d{1,3}))?>/g;
+const CJK = /[\u3400-\u9fff\uf900-\ufaff]/;
 
 function stamp(minutes: string, seconds: string, fraction?: string): number {
   const frac = fraction ? Number(`0.${fraction}`) : 0;
@@ -60,13 +68,29 @@ export function parseSynced(synced?: string | null): LyricLine[] {
     for (const ms of stamps) {
       lines.push({
         ms: ms - offset,
+        endMs: 0,
         text,
         words: words ? words.map((word) => ({ ms: word.ms - offset, text: word.text })) : null,
       });
     }
   }
 
-  return lines.sort((a, b) => a.ms - b.ms);
+  lines.sort((a, b) => a.ms - b.ms);
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    const next = lines[i + 1];
+    const naturalEnd = next ? next.ms : line.ms + MAX_LINE_FILL_MS;
+    const cap = line.ms + estimateFill(line.text);
+    line.endMs = Math.max(line.ms + 500, Math.min(naturalEnd, cap));
+  }
+  return lines;
+}
+
+/** Estimated readable duration for a line; CJK glyphs fill a little slower than Latin. */
+function estimateFill(text: string): number {
+  const trimmed = text.trim();
+  const perChar = CJK.test(trimmed) ? 160 : 95;
+  return Math.max(MIN_LINE_FILL_MS, Math.min(MAX_LINE_FILL_MS, trimmed.length * perChar));
 }
 
 export function plainLines(info: LyricsInfo | null): string[] {
@@ -88,8 +112,12 @@ export function activeIndex(lines: LyricLine[], positionMs: number): number {
   return answer;
 }
 
-export function lineEnd(lines: LyricLine[], index: number, durationMs: number): number {
-  if (index + 1 < lines.length) return lines[index + 1].ms;
-  const start = lines[index]?.ms ?? 0;
-  return Math.max(start + 4000, durationMs || start + 4000);
+export function lineEnd(lines: LyricLine[], index: number): number {
+  return lines[index]?.endMs ?? 0;
+}
+
+/** Silence between the current line's fill end and the next line start; 0 after the last line. */
+export function lineGap(lines: LyricLine[], index: number): number {
+  if (index + 1 >= lines.length) return 0;
+  return Math.max(0, lines[index + 1].ms - lines[index].endMs);
 }

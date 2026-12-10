@@ -203,21 +203,40 @@ export default function App() {
 
       {(page === 'studio' || page === 'media') && (
         <div className="fixed inset-0 z-40 flex flex-col bg-bg">
-          <div className="flex shrink-0 justify-end px-3 pt-3">
-            <button
-              type="button"
-              onClick={() => setPage(lastPagerPage.current)}
-              aria-label="关闭覆盖层"
-              className="flex h-10 w-10 items-center justify-center rounded-tile bg-surface2 text-muted outline-none transition-colors hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-            >
-              <X size={18} />
-            </button>
-          </div>
-          <div className="hide-scroll min-h-0 flex-1 overflow-y-auto px-4 pb-6">
-            <Suspense fallback={<div className="flex min-h-[320px] items-center justify-center text-sm text-muted">载入中…</div>}>
-              {page === 'media' ? <MediaScene /> : <StudioScene />}
-            </Suspense>
-          </div>
+          {page === 'media' ? (
+            <div className="relative min-h-0 flex-1">
+              <button
+                type="button"
+                onClick={() => setPage(lastPagerPage.current)}
+                aria-label="关闭覆盖层"
+                className="absolute right-[max(0.75rem,env(safe-area-inset-right))] top-[max(0.75rem,env(safe-area-inset-top))] z-20 flex h-10 w-10 items-center justify-center rounded-tile outline-none transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                style={{ background: '#1F2421', color: '#B9B8A8' }}
+              >
+                <X size={18} />
+              </button>
+              <Suspense fallback={<div className="flex h-full items-center justify-center text-sm text-muted">载入中…</div>}>
+                <MediaScene />
+              </Suspense>
+            </div>
+          ) : (
+            <>
+              <div className="flex shrink-0 justify-end px-3 pt-3">
+                <button
+                  type="button"
+                  onClick={() => setPage(lastPagerPage.current)}
+                  aria-label="关闭覆盖层"
+                  className="flex h-10 w-10 items-center justify-center rounded-tile bg-surface2 text-muted outline-none transition-colors hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                >
+                  <X size={18} />
+                </button>
+              </div>
+              <div className="hide-scroll min-h-0 flex-1 overflow-y-auto px-4 pb-6">
+                <Suspense fallback={<div className="flex min-h-[320px] items-center justify-center text-sm text-muted">载入中…</div>}>
+                  <StudioScene />
+                </Suspense>
+              </div>
+            </>
+          )}
         </div>
       )}
 

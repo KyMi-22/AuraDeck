@@ -1,24 +1,34 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { LyricsInfo } from '../lib/types';
-import { activeIndex, lineEnd, plainLines, type LyricLine } from '../lib/lyrics';
+import { activeIndex, GAP_MIN_MS, lineGap, plainLines, type LyricLine } from '../lib/lyrics';
 import './lyrics.css';
 
 interface Props {
   info: LyricsInfo | null;
   lines: LyricLine[];
   position: number;
+  playing: boolean;
+  rate?: number;
+  duration?: number;
   variant: 'mini' | 'immersive';
 }
 
-/** Word/line fill cadence; satisfies the 100–250 ms sweep budget. */
-const WORD_TICK_MS = 120;
 /** Lines rendered around the active one in the immersive view (blur layers are costly). */
 const IMMERSIVE_WINDOW = 10;
 /** The settled active line visually sits 5px below its layout box. */
 const ACTIVE_SINK_PX = 5;
-const PLAIN_LIMIT = { mini: 6, immersive: 8 } as const;
+const PLAIN_LIMIT = { mini: 6, immersive: 500 } as const;
+/** A position jump larger than this is a seek, not sample jitter. */
+const SEEK_SNAP_MS = 900;
 
 type RowState = 'active' | 'near-past' | 'near-future' | 'past' | 'future';
+
+interface FillCache {
+  index: number;
+  row: HTMLElement | null;
+  words: HTMLElement[];
+  sweep: HTMLElement | null;
+}
 
 function emptyText(info: LyricsInfo | null): string {
   if (!info) return '歌词加载中…';
@@ -47,37 +57,116 @@ function setPct(el: HTMLElement, pct: number) {
   el.style.setProperty('--lyric-pct', `${value}%`);
 }
 
-export function LyricsView({ info, lines, position, variant }: Props) {
+export function LyricsView({
+  info,
+  lines,
+  position,
+  playing,
+  rate = 1,
+  duration = 0,
+  variant,
+}: Props) {
   const rootRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
-  const positionRef = useRef(position);
   const [index, setIndex] = useState(() => (lines.length > 0 ? activeIndex(lines, position) : -1));
   const indexRef = useRef(index);
-  const lastCenteredRef = useRef(index);
-  const centeredOnceRef = useRef(false);
-  const previousLinesRef = useRef(lines);
 
-  // Resolve the active line lazily: the binary search only runs when `position`
-  // leaves the current line's window, so frequent parent ticks stay O(1).
+  // Monotonic playback clock: props only anchor it; rAF extrapolates between anchors.
+  const clockRef = useRef(position);
+  const tickRef = useRef(performance.now());
+  const propsRef = useRef({ position, playing, rate: rate > 0 ? rate : 1, duration });
+  const previousLinesRef = useRef(lines);
+  const fillRef = useRef<FillCache>({ index: -1, row: null, words: [], sweep: null });
+  const lastCenteredRef = useRef(-1);
+  const centeredOnceRef = useRef(false);
+  const [visible, setVisible] = useState(() => typeof document === 'undefined' || !document.hidden);
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    const onVisibility = () => setVisible(!document.hidden);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => document.removeEventListener('visibilitychange', onVisibility);
+  }, []);
+
+  const syncActive = useCallback((pos: number) => {
+    const next = lines.length > 0 ? activeIndex(lines, pos) : -1;
+    if (next === indexRef.current) return;
+    indexRef.current = next;
+    setIndex(next);
+  }, [lines]);
+
+  /** Paints the current row without touching React state. */
+  const applyFill = useCallback((pos: number) => {
+    const cache = fillRef.current;
+    if (!cache.row || cache.index !== indexRef.current) return;
+
+    if (cache.words.length > 0) {
+      for (const word of cache.words) {
+        const ms = Number(word.dataset.ms);
+        const end = Number(word.dataset.end);
+        if (!Number.isFinite(ms) || !Number.isFinite(end)) continue;
+        const done = pos >= end;
+        const now = !done && pos >= ms;
+        const state = done ? 'done' : now ? 'now' : 'pending';
+        if (word.dataset.fill !== state) {
+          word.dataset.fill = state;
+          word.classList.toggle('is-done', done);
+          word.classList.toggle('is-now', now);
+          if (!now) {
+            delete word.dataset.pct;
+            word.style.removeProperty('--lyric-pct');
+          }
+        }
+        if (now) setPct(word, ((pos - ms) / Math.max(1, end - ms)) * 100);
+      }
+      return;
+    }
+
+    const sweep = cache.sweep;
+    if (!sweep) return;
+    const ms = Number(sweep.dataset.ms);
+    const end = Number(sweep.dataset.end);
+    if (!Number.isFinite(ms) || !Number.isFinite(end)) return;
+    setPct(sweep, ((pos - ms) / Math.max(1, end - ms)) * 100);
+  }, []);
+
+  // Anchor the clock to the latest parent sample. Small backwards jitter is ignored so
+  // line boundaries do not flicker; real seeks snap.
   useLayoutEffect(() => {
+    const playingNow = Boolean(playing);
+    const safeRate = rate > 0 ? rate : 1;
+    propsRef.current = { position, playing: playingNow, rate: safeRate, duration };
+    const now = performance.now();
+
     if (previousLinesRef.current !== lines) {
-      // New song: snap the next immersive centring instead of gliding from the old row.
       previousLinesRef.current = lines;
       centeredOnceRef.current = false;
-    }
-    positionRef.current = position;
-    const prev = indexRef.current;
-    const inWindow = prev < 0
-      ? lines.length === 0 || position < lines[0].ms
-      : prev < lines.length
-        && position >= lines[prev].ms
-        && (prev + 1 >= lines.length || position < lines[prev + 1].ms);
-    const next = inWindow ? prev : lines.length > 0 ? activeIndex(lines, position) : -1;
-    if (next !== prev) {
+      clockRef.current = position;
+      tickRef.current = now;
+      const next = lines.length > 0 ? activeIndex(lines, position) : -1;
       indexRef.current = next;
       setIndex(next);
+      fillRef.current = { index: -1, row: null, words: [], sweep: null };
+      return;
     }
-  }, [lines, position]);
+
+    if (!playingNow) {
+      clockRef.current = position;
+    } else {
+      const projected = clockRef.current + Math.max(0, now - tickRef.current) * safeRate;
+      const diff = position - projected;
+      if (Math.abs(diff) > SEEK_SNAP_MS) {
+        clockRef.current = position;
+      } else {
+        clockRef.current = projected + Math.max(-80, Math.min(250, diff));
+      }
+      if (duration > 0) clockRef.current = Math.min(clockRef.current, duration);
+    }
+
+    tickRef.current = now;
+    syncActive(clockRef.current);
+    applyFill(clockRef.current);
+  }, [position, playing, rate, duration, lines, syncActive, applyFill]);
 
   const rowEls = useMemo(() => {
     if (lines.length === 0) return null;
@@ -100,11 +189,18 @@ export function LyricsView({ info, lines, position, variant }: Props) {
     for (let i = start; i < end; i++) {
       const line = lines[i];
       rows.push(
-        <p key={`${line.ms}-${i}`} className="deck-lyrics__row" data-line={i} data-state={rowState(i, index)}>
+        <p
+          key={`${line.ms}-${i}`}
+          className="deck-lyrics__row"
+          data-line={i}
+          data-state={rowState(i, index)}
+          aria-current={i === index ? 'true' : undefined}
+        >
           <span className="deck-lyrics__glow">
             {line.words && line.words.length > 0 ? (
               line.words.map((word, wi) => {
-                const wordEnd = wi + 1 < line.words!.length ? line.words![wi + 1].ms : lineEnd(lines, i, 0);
+                const nextWord = wi + 1 < line.words!.length ? line.words![wi + 1].ms : line.endMs;
+                const wordEnd = Math.max(word.ms + 300, nextWord);
                 return (
                   <span
                     key={`${word.ms}-${wi}`}
@@ -117,18 +213,24 @@ export function LyricsView({ info, lines, position, variant }: Props) {
                 );
               })
             ) : (
-              <span className="deck-lyrics__sweep" data-ms={line.ms} data-end={lineEnd(lines, i, 0)}>
+              <span className="deck-lyrics__sweep" data-ms={line.ms} data-end={line.endMs}>
                 {line.text}
               </span>
             )}
           </span>
         </p>,
       );
+
+      if (variant === 'immersive' && i + 1 < end && lineGap(lines, i) >= GAP_MIN_MS) {
+        rows.push(
+          <p key={`gap-${line.ms}-${i}`} className="deck-lyrics__gap" aria-hidden="true">···</p>,
+        );
+      }
     }
     return rows;
   }, [variant, lines, index]);
 
-  // Unsynchronised fallback: static lines, first one emphasised.
+  // Unsynchronised fallback: full readable list in immersive, a short excerpt on the card.
   const plain = useMemo(
     () => (lines.length === 0 && info?.status === 'ok' ? plainLines(info) : []),
     [info, lines.length],
@@ -149,14 +251,13 @@ export function LyricsView({ info, lines, position, variant }: Props) {
     const root = rootRef.current;
     const track = trackRef.current;
     if (!root || !track || variant !== 'immersive' || lines.length === 0) return;
-    const target = index >= 0
-      ? track.querySelector<HTMLElement>(`.deck-lyrics__row[data-line="${index}"]`)
-      : null;
-    const offset = target
-      ? root.clientHeight / 2 - (target.offsetTop + target.offsetHeight / 2) - ACTIVE_SINK_PX
+    const target = index >= 0 ? index : 0;
+    const row = track.querySelector<HTMLElement>(`.deck-lyrics__row[data-line="${target}"]`);
+    const offset = row
+      ? root.clientHeight / 2 - (row.offsetTop + row.offsetHeight / 2) - ACTIVE_SINK_PX
       : 0;
     // Long seeks (and the first paint) snap instantly instead of whirling through the track.
-    const jump = !centeredOnceRef.current || Math.abs(index - lastCenteredRef.current) > 3;
+    const jump = !centeredOnceRef.current || Math.abs(target - lastCenteredRef.current) > 3;
     if (jump) {
       const previous = track.style.transition;
       track.style.transition = 'none';
@@ -166,7 +267,7 @@ export function LyricsView({ info, lines, position, variant }: Props) {
     } else {
       track.style.transform = `translate3d(0, ${offset.toFixed(1)}px, 0)`;
     }
-    lastCenteredRef.current = index;
+    lastCenteredRef.current = target;
     centeredOnceRef.current = true;
   }, [index, lines, variant]);
 
@@ -179,12 +280,10 @@ export function LyricsView({ info, lines, position, variant }: Props) {
     const recenter = () => {
       window.cancelAnimationFrame(frame);
       frame = window.requestAnimationFrame(() => {
-        const idx = indexRef.current;
-        const target = idx >= 0
-          ? track.querySelector<HTMLElement>(`.deck-lyrics__row[data-line="${idx}"]`)
-          : null;
-        const offset = target
-          ? root.clientHeight / 2 - (target.offsetTop + target.offsetHeight / 2) - ACTIVE_SINK_PX
+        const idx = indexRef.current >= 0 ? indexRef.current : 0;
+        const row = track.querySelector<HTMLElement>(`.deck-lyrics__row[data-line="${idx}"]`);
+        const offset = row
+          ? root.clientHeight / 2 - (row.offsetTop + row.offsetHeight / 2) - ACTIVE_SINK_PX
           : 0;
         track.style.transform = `translate3d(0, ${offset.toFixed(1)}px, 0)`;
       });
@@ -197,15 +296,15 @@ export function LyricsView({ info, lines, position, variant }: Props) {
     };
   }, [variant, lines]);
 
-  // Word-level sweep: mutates classes / --lyric-pct on refs, never React state.
+  // Cache the active row's fill targets; clearing stale classes here keeps React node reuse safe.
   useLayoutEffect(() => {
     const root = rootRef.current;
     const track = trackRef.current;
-    if (!root || !track || lines.length === 0) return;
+    if (!root || !track) return;
 
-    // Drop stale fills from the previously active row (React reuses those nodes).
     root.querySelectorAll<HTMLElement>('.deck-lyrics__word').forEach((el) => {
       el.classList.remove('is-done', 'is-now');
+      delete el.dataset.fill;
       delete el.dataset.pct;
       el.style.removeProperty('--lyric-pct');
     });
@@ -214,40 +313,52 @@ export function LyricsView({ info, lines, position, variant }: Props) {
       el.style.removeProperty('--lyric-pct');
     });
 
-    const apply = () => {
-      const idx = indexRef.current;
-      if (idx < 0) return;
-      const row = track.querySelector<HTMLElement>(`.deck-lyrics__row[data-line="${idx}"]`);
-      if (!row) return;
-      const pos = positionRef.current;
-      const words = row.querySelectorAll<HTMLElement>('.deck-lyrics__word');
-      if (words.length > 0) {
-        words.forEach((word) => {
-          const ms = Number(word.dataset.ms);
-          const end = Number(word.dataset.end);
-          const done = pos >= end;
-          const now = !done && pos >= ms;
-          word.classList.toggle('is-done', done);
-          word.classList.toggle('is-now', now);
-          if (now) setPct(word, ((pos - ms) / Math.max(1, end - ms)) * 100);
-        });
-        return;
+    const row = index >= 0 ? track.querySelector<HTMLElement>(`.deck-lyrics__row[data-line="${index}"]`) : null;
+    fillRef.current = {
+      index,
+      row,
+      words: row ? Array.from(row.querySelectorAll<HTMLElement>('.deck-lyrics__word')) : [],
+      sweep: row ? row.querySelector<HTMLElement>('.deck-lyrics__sweep') : null,
+    };
+    applyFill(clockRef.current);
+  }, [index, lines, variant, applyFill]);
+
+  // One rAF loop paints progress at display refresh rate. It stops when paused, hidden,
+  // or when the view falls back to plain/empty text.
+  useEffect(() => {
+    if (mode !== 'synced' || !playing || !visible || lines.length === 0) return;
+    let frame = 0;
+    let last = performance.now();
+    // Re-anchor after resume / tab return; the parent sample is authoritative.
+    clockRef.current = propsRef.current.position;
+    tickRef.current = last;
+
+    const loop = (now: number) => {
+      const dt = Math.min(250, Math.max(0, now - last));
+      last = now;
+      const p = propsRef.current;
+      if (p.playing) {
+        let next = clockRef.current + dt * p.rate;
+        if (p.duration > 0) next = Math.min(next, p.duration);
+        clockRef.current = next;
       }
-      const sweep = row.querySelector<HTMLElement>('.deck-lyrics__sweep');
-      if (!sweep) return;
-      const ms = Number(sweep.dataset.ms);
-      const end = Number(sweep.dataset.end);
-      setPct(sweep, ((pos - ms) / Math.max(1, end - ms)) * 100);
+      tickRef.current = now;
+      syncActive(clockRef.current);
+      applyFill(clockRef.current);
+      frame = window.requestAnimationFrame(loop);
     };
 
-    apply();
-    const timer = window.setInterval(apply, WORD_TICK_MS);
-    return () => window.clearInterval(timer);
-  }, [index, lines, variant]);
+    frame = window.requestAnimationFrame(loop);
+    return () => window.cancelAnimationFrame(frame);
+  }, [mode, playing, visible, lines.length, variant, syncActive, applyFill]);
 
   return (
     <div ref={rootRef} className="deck-lyrics" data-variant={variant} data-mode={mode}>
-      <div className="deck-lyrics__viewport">
+      <div
+        className="deck-lyrics__viewport"
+        tabIndex={variant === 'immersive' && mode === 'plain' ? 0 : undefined}
+        aria-label={variant === 'immersive' && mode === 'plain' ? '未同步歌词，可滚动' : undefined}
+      >
         <div ref={trackRef} className="deck-lyrics__track">
           {mode === 'synced' ? rowEls : mode === 'plain' ? plainEls : (
             <div className="deck-lyrics__empty">

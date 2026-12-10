@@ -1,14 +1,15 @@
 /*
  * AuraDeck lyric renderer.
- * Apple Music / BetterLyrics style, solid GSAP-ish UI: no glass, no backdrop cards.
- * Only text glow / blur is used, because the Apple Music presentation requires it.
+ * Full-screen, solid-colour presentation: no glass, no backdrop cards.
+ * Only text glow / blur is used, because the Apple Music style needs it.
  *
  * Overridable custom properties (set on an ancestor of the immersive view):
  *   --dl-immersive-ink          active / sung bright text (default #FFFCE1)
- *   --dl-immersive-dim          unsung + nearby text (default rgba(255,252,225,.36))
- *   --dl-immersive-glow-strong  inner bloom (default rgba(10,228,72,.5))
- *   --dl-immersive-glow         middle bloom (default rgba(10,228,72,.28))
- *   --dl-immersive-glow-soft    outer bloom (default rgba(10,228,72,.14))
+ *   --dl-immersive-dim          unsung + nearby text (default #C9C3B2)
+ *   --dl-immersive-far          distant text (default #8C8779)
+ *   --dl-immersive-glow-strong  inner bloom (default cream, not theme green)
+ *   --dl-immersive-glow         middle bloom
+ *   --dl-immersive-glow-soft    outer bloom
  * The mini variant follows the current theme tokens (--ink / --muted / --subtle).
  */
 
@@ -32,6 +33,7 @@
   height: 100%;
   width: 100%;
   overflow: hidden;
+  outline: none;
 }
 
 .deck-lyrics__track {
@@ -39,13 +41,14 @@
   display: flex;
   flex-direction: column;
   transform: translate3d(0, 0, 0);
-  transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 0.62s cubic-bezier(0.22, 1, 0.36, 1);
   will-change: transform;
 }
 
 .deck-lyrics__row {
   margin: 0;
   padding: 0;
+  max-width: 100%;
   text-align: left;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -58,35 +61,36 @@
 .deck-lyrics[data-variant='immersive'] {
   --dl-ink: var(--dl-immersive-ink, #fffce1);
   --dl-hot: var(--dl-ink);
-  --dl-dim: var(--dl-immersive-dim, #C9C3B2);
-  --dl-pending: var(--dl-immersive-dim, #C9C3B2);
-  --dl-far: var(--dl-immersive-far, #8C8779);
-  --dl-glow-strong: var(--dl-immersive-glow-strong, rgba(10, 228, 72, 0.5));
-  --dl-glow: var(--dl-immersive-glow, rgba(10, 228, 72, 0.28));
-  --dl-glow-soft: var(--dl-immersive-glow-soft, rgba(10, 228, 72, 0.14));
+  --dl-dim: var(--dl-immersive-dim, #c9c3b2);
+  --dl-pending: var(--dl-immersive-dim, #c9c3b2);
+  --dl-far: var(--dl-immersive-far, #8c8779);
+  --dl-glow-strong: var(--dl-immersive-glow-strong, rgba(255, 252, 225, 0.32));
+  --dl-glow: var(--dl-immersive-glow, rgba(255, 252, 225, 0.16));
+  --dl-glow-soft: var(--dl-immersive-glow-soft, rgba(255, 252, 225, 0.08));
   color: var(--dl-ink);
 }
 
-.deck-lyrics[data-variant='immersive'][data-mode='synced'] .deck-lyrics__viewport {
-  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 9%, #000 91%, transparent 100%);
-  mask-image: linear-gradient(to bottom, transparent 0%, #000 9%, #000 91%, transparent 100%);
+.deck-lyrics[data-variant='immersive'][data-mode='synced'] .deck-lyrics__viewport,
+.deck-lyrics[data-variant='immersive'][data-mode='plain'] .deck-lyrics__viewport {
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 8%, #000 92%, transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 8%, #000 92%, transparent 100%);
 }
 
 .deck-lyrics[data-variant='immersive'] .deck-lyrics__track {
-  gap: 10px;
-  padding: 14px 2px;
+  gap: clamp(8px, 1.35vh, 14px);
+  padding: clamp(20px, 7vh, 64px) 2px;
 }
 
 .deck-lyrics[data-variant='immersive'] .deck-lyrics__row {
-  font-size: clamp(13px, 1.05vw, 16px);
+  font-size: clamp(14px, 1.1vw, 18px);
   font-weight: 600;
-  line-height: 1.4;
+  line-height: 1.45;
   letter-spacing: 0.002em;
   color: var(--dl-dim);
-  min-height: 1.4em;
-  padding-right: 22px;
-  opacity: 0.55;
-  filter: blur(0.8px);
+  min-height: 1.45em;
+  padding-right: 10px;
+  opacity: 0.52;
+  filter: blur(0.7px);
   transform: translateY(0) scale(1);
   transition:
     color 0.4s cubic-bezier(0.22, 1, 0.36, 1),
@@ -96,20 +100,20 @@
 }
 
 .deck-lyrics[data-variant='immersive'] .deck-lyrics__row[data-state='past'] {
-  opacity: 0.62;
-  filter: blur(0.65px);
+  opacity: 0.4;
+  filter: blur(0.9px);
 }
 
 .deck-lyrics[data-variant='immersive'] .deck-lyrics__row[data-state='future'] {
-  opacity: 0.56;
-  filter: blur(0.9px);
+  opacity: 0.36;
+  filter: blur(1.1px);
 }
 
 .deck-lyrics[data-variant='immersive'] .deck-lyrics__row[data-state='near-past'],
 .deck-lyrics[data-variant='immersive'] .deck-lyrics__row[data-state='near-future'] {
-  opacity: 0.9;
+  opacity: 0.78;
   color: var(--dl-dim);
-  filter: blur(0.3px);
+  filter: blur(0.25px);
   transform: translateY(-2px);
 }
 
@@ -117,21 +121,31 @@
 .deck-lyrics[data-variant='immersive'] .deck-lyrics__row[data-state='active'] {
   opacity: 1;
   color: var(--dl-ink);
-  font-size: clamp(26px, 2.3vw, 44px);
+  font-size: clamp(26px, 2.6vw, 46px);
   font-weight: 800;
-  line-height: 1.2;
-  letter-spacing: -0.015em;
+  line-height: 1.22;
+  letter-spacing: -0.018em;
   filter: none;
-  transform: translateY(5px) scale(1.03);
+  text-wrap: balance;
+  transform: translateY(5px) scale(1.015);
 }
 
-/* Static layered bloom in the accent colour. No pulse, no looping animation.
-   The wrapper carries the glow so gradient-clipped text still lights up. */
+/* Static layered bloom. No pulse, no looping animation. */
 .deck-lyrics[data-variant='immersive'] .deck-lyrics__row[data-state='active'] .deck-lyrics__glow {
   filter:
-    drop-shadow(0 0 6px var(--dl-glow-strong))
-    drop-shadow(0 0 16px var(--dl-glow))
-    drop-shadow(0 0 40px var(--dl-glow-soft));
+    drop-shadow(0 0 10px var(--dl-glow))
+    drop-shadow(0 0 34px var(--dl-glow-soft));
+}
+
+.deck-lyrics__gap {
+  margin: 0;
+  padding: 1px 0;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 12px;
+  letter-spacing: 0.4em;
+  color: var(--dl-far);
+  opacity: 0.55;
+  transition: opacity 0.35s ease;
 }
 
 /* --------------------------------------------------------------------- mini */
@@ -146,7 +160,12 @@
 }
 
 .deck-lyrics[data-variant='mini'] .deck-lyrics__row {
-  font-size: 17px;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+  overflow: hidden;
+  white-space: normal;
+  font-size: 16px;
   font-weight: 500;
   line-height: 1.35;
   min-height: 1.35em;
@@ -160,8 +179,9 @@
 }
 
 .deck-lyrics[data-variant='mini'] .deck-lyrics__row[data-state='active'] {
+  -webkit-line-clamp: 2;
   color: var(--dl-ink);
-  font-size: 22px;
+  font-size: 21px;
   font-weight: 700;
   line-height: 1.3;
   letter-spacing: -0.01em;
@@ -170,7 +190,7 @@
 /* ----------------------------------------------------- word / line sweep fill */
 
 /* Gradient is clipped to the glyphs; the sweep position comes from --lyric-pct,
-   which the component mutates through a ref (never through React state). */
+   which the component mutates through a ref at display refresh rate. */
 .deck-lyrics__row[data-state='active'] .deck-lyrics__word.is-now,
 .deck-lyrics__row[data-state='active'] .deck-lyrics__sweep {
   background-image: linear-gradient(
@@ -240,15 +260,36 @@
   padding: 2px 0;
 }
 
+/* Full-screen unsynchronised lyrics are readable and scrollable instead of an 8-line
+   excerpt. The mask keeps the top/bottom edges soft while the list scrolls. */
+.deck-lyrics[data-variant='immersive'][data-mode='plain'] .deck-lyrics__viewport {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  scrollbar-width: none;
+}
+
+.deck-lyrics[data-variant='immersive'][data-mode='plain'] .deck-lyrics__viewport::-webkit-scrollbar {
+  display: none;
+}
+
+.deck-lyrics[data-variant='immersive'][data-mode='plain'] .deck-lyrics__track {
+  justify-content: flex-start;
+  gap: clamp(8px, 1.1vh, 12px);
+  padding: max(28px, 8vh) 2px;
+}
+
 .deck-lyrics[data-variant='immersive'] .deck-lyrics__plain-line {
-  font-size: 14px;
+  font-size: clamp(15px, 1.2vw, 18px);
+  line-height: 1.6;
   color: var(--dl-dim);
 }
 
 .deck-lyrics[data-variant='immersive'] .deck-lyrics__plain-line[data-lead] {
   color: var(--dl-ink);
-  font-size: clamp(18px, 1.5vw, 26px);
+  font-size: clamp(20px, 1.8vw, 30px);
   font-weight: 800;
+  line-height: 1.35;
   letter-spacing: -0.01em;
   filter: drop-shadow(0 0 14px var(--dl-glow-soft));
 }
@@ -258,7 +299,9 @@
   align-items: center;
   justify-content: center;
   width: 100%;
+  min-height: 100%;
   text-align: center;
+  padding: 0 12px;
 }
 
 .deck-lyrics__empty-text {
@@ -267,6 +310,10 @@
   font-weight: 500;
   letter-spacing: 0.02em;
   color: var(--dl-dim);
+}
+
+.deck-lyrics[data-variant='immersive'] .deck-lyrics__empty-text {
+  font-size: 15px;
 }
 
 /* ------------------------------------------------------------ reduced motion */
@@ -293,9 +340,50 @@
   }
 }
 
-/* Portrait phones: keep the active line from wrapping into three rows. */
+/* Portrait phones: keep the active line prominent without wrapping into a wall. */
 @media (max-width: 640px) {
+  .deck-lyrics[data-variant='immersive'] .deck-lyrics__track {
+    gap: 9px;
+    padding: 20px 0;
+  }
+
+  .deck-lyrics[data-variant='immersive'] .deck-lyrics__row {
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  .deck-lyrics[data-variant='immersive'] .deck-lyrics__row[data-state='near-past'],
+  .deck-lyrics[data-variant='immersive'] .deck-lyrics__row[data-state='near-future'] {
+    font-size: 15px;
+  }
+
   .deck-lyrics[data-variant='immersive'] .deck-lyrics__row[data-state='active'] {
-    font-size: 22px;
+    font-size: clamp(23px, 6.4vw, 30px);
+    line-height: 1.3;
+  }
+}
+
+/* Very short landscape screens still get a usable active line and breathing room. */
+@media (orientation: landscape) and (max-height: 560px) {
+  .deck-lyrics[data-variant='immersive'] .deck-lyrics__track {
+    gap: 7px;
+    padding: 12px 0;
+  }
+
+  .deck-lyrics[data-variant='immersive'] .deck-lyrics__row {
+    font-size: 13px;
+  }
+
+  .deck-lyrics[data-variant='immersive'] .deck-lyrics__row[data-state='active'] {
+    font-size: clamp(22px, 4.2vh, 30px);
+    line-height: 1.25;
+  }
+
+  .deck-lyrics[data-variant='mini'] .deck-lyrics__row {
+    font-size: 15px;
+  }
+
+  .deck-lyrics[data-variant='mini'] .deck-lyrics__row[data-state='active'] {
+    font-size: 18px;
   }
 }

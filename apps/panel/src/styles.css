@@ -331,13 +331,38 @@ body {
   }
 }
 
+/* Full-screen lyric view: honour notches and keep the compact layout usable. */
+.media-immersive {
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+  user-select: none;
+  -webkit-user-select: none;
+}
+.media-immersive__head {
+  padding-top: max(1rem, env(safe-area-inset-top));
+}
+@media (min-width: 768px) {
+  .media-immersive__head {
+    padding-top: max(1.5rem, env(safe-area-inset-top));
+  }
+}
+
 /* Short landscape screens: keep the immersive player inside the viewport. */
-@media (max-height: 520px) {
-  .media-left { gap: 6px; }
-  .media-cover { width: 96px !important; }
-  .media-title { font-size: 22px !important; }
-  .media-skip { height: 40px; width: 40px; }
-  .media-play { height: 48px; width: 48px; }
+@media (orientation: landscape) and (max-height: 560px) {
+  .media-immersive__head {
+    padding-top: max(8px, env(safe-area-inset-top));
+    padding-bottom: 4px;
+  }
+  .media-immersive__head h1 {
+    font-size: 18px;
+  }
+  .media-immersive__foot {
+    padding-top: 0;
+    padding-bottom: max(8px, env(safe-area-inset-bottom));
+  }
+  .media-immersive__foot .mt-2 {
+    margin-top: 4px;
+  }
 }
 
 

@@ -205,7 +205,15 @@ function MediaMini() {
       <div className="home-media-visual my-2 min-h-[80px] flex-1 overflow-hidden">
         {hasMedia ? (
           isMusic ? (
-            <LyricsView info={lyricsInfo} lines={lines} position={position} variant="mini" />
+            <LyricsView
+              info={lyricsInfo}
+              lines={lines}
+              position={position}
+              playing={Boolean(media?.playing)}
+              rate={media?.rate ?? 1}
+              duration={media?.durMs ?? 0}
+              variant="mini"
+            />
           ) : (
             <div className="flex h-full flex-col justify-end gap-1 rounded-tile bg-surface2 p-2.5">
               <div className="min-h-0 flex-1">

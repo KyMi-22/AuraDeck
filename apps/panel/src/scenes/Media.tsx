@@ -1,22 +1,22 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Music4, Pause, Play, SkipBack, SkipForward } from 'lucide-react';
+import { Music4, Pause, Play, SkipBack, SkipForward, Volume2, VolumeX } from 'lucide-react';
 import { LyricsView } from '../components/LyricsView';
 import { SpectrumBars } from '../components/SpectrumBars';
-import { VolumeRail } from '../components/VolumeRail';
+import { VolumeKnob } from '../components/VolumeKnob';
 import { useApp } from '../store';
 import { api, artUrl } from '../lib/api';
 import { parseSynced } from '../lib/lyrics';
 import { mediaKind } from '../lib/media';
-import { clamp, clockParts, duration } from '../lib/format';
+import { clamp, duration } from '../lib/format';
 
 const INK = '#FFFCE1';
 const DIM = '#B9B8A8';
 const FAINT = '#9A9587';
-const SURFACE = '#171A18';
 const SURFACE2 = '#1F2421';
 const LINE = '#2A302C';
 const ACCENT = 'var(--accent)';
 const ACCENT_INK = 'var(--accent-ink)';
+const SEEK_STEP_MS = 5000;
 
 export function MediaScene() {
   const state = useApp((s) => s.state);
@@ -28,18 +28,15 @@ export function MediaScene() {
   const toast = useApp((s) => s.toast);
   const lyrics = useMemo(() => parseSynced(lyricsInfo?.synced), [lyricsInfo]);
   const [position, setPosition] = useState(0);
-  const [now, setNow] = useState(new Date());
   const [vol, setVol] = useState(state?.volume.level ?? 0);
   const [muted, setMuted] = useState(state?.volume.muted ?? false);
   const volumeTimer = useRef<number | undefined>(undefined);
   const volumeGuard = useRef(0);
+  const seekTimer = useRef<number | undefined>(undefined);
+  const seekDragging = useRef(false);
+  const seekBarRef = useRef<HTMLDivElement | null>(null);
 
   const key = media ? `${media.title}|${media.artRev}|${media.durMs}` : '';
-
-  useEffect(() => {
-    const timer = window.setInterval(() => setNow(new Date()), 1000);
-    return () => window.clearInterval(timer);
-  }, []);
 
   useEffect(() => {
     if (!state?.volume) return;
@@ -58,17 +55,47 @@ export function MediaScene() {
     return () => window.clearInterval(timer);
   }, [key, media?.playing, media?.posMs, media?.rate]);
 
+  useEffect(() => () => {
+    window.clearTimeout(volumeTimer.current);
+    window.clearTimeout(seekTimer.current);
+  }, []);
+
   const control = async (action: 'playpause' | 'next' | 'prev') => {
     try { await api.media(action); } catch (error) { toast(String(error), 'danger'); }
   };
 
-  const seek = async (event: React.MouseEvent<HTMLDivElement>) => {
+  const applySeek = (ms: number) => {
     if (!media || media.durMs <= 0) return;
-    const rect = event.currentTarget.getBoundingClientRect();
-    const fraction = clamp((event.clientX - rect.left) / rect.width, 0.01, 0.99);
-    const ms = Math.round(fraction * media.durMs);
-    setPosition(ms);
-    try { await api.seek(ms); } catch (error) { toast(String(error), 'danger'); }
+    const next = clamp(Math.round(ms), 0, media.durMs);
+    setPosition(next);
+    window.clearTimeout(seekTimer.current);
+    seekTimer.current = window.setTimeout(() => {
+      api.seek(next).catch((error) => toast(String(error), 'danger'));
+    }, 120);
+  };
+
+  const seekFromClientX = (clientX: number) => {
+    const rect = seekBarRef.current?.getBoundingClientRect();
+    if (!rect || rect.width === 0 || !media) return;
+    const fraction = clamp((clientX - rect.left) / rect.width, 0, 1);
+    applySeek(fraction * media.durMs);
+  };
+
+  const onSeekKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (!media || media.durMs <= 0) return;
+    if (event.key === 'ArrowLeft' || event.key === 'ArrowDown') {
+      event.preventDefault();
+      applySeek(position - SEEK_STEP_MS);
+    } else if (event.key === 'ArrowRight' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      applySeek(position + SEEK_STEP_MS);
+    } else if (event.key === 'Home') {
+      event.preventDefault();
+      applySeek(0);
+    } else if (event.key === 'End') {
+      event.preventDefault();
+      applySeek(media.durMs);
+    }
   };
 
   const applyVolume = (value: number) => {
@@ -89,17 +116,25 @@ export function MediaScene() {
   };
 
   const art = artUrl(media?.artRev ?? 0);
-  const { hh, mm } = clockParts(now);
   const progress = media && media.durMs > 0 ? clamp((position / media.durMs) * 100, 0, 100) : 0;
+  const unsynced = isMusic && lyricsInfo?.status === 'ok' && !lyricsInfo.synced && Boolean(lyricsInfo.plain);
+  const instrumental = isMusic && lyricsInfo?.status === 'ok' && lyricsInfo.instrumental;
+  const volumeTokens = {
+    '--line': LINE,
+    '--surface2': SURFACE2,
+    '--ink': INK,
+    '--muted': DIM,
+    '--subtle': FAINT,
+  } as React.CSSProperties;
 
   if (!media?.title) {
     return (
-      <div className="relative flex flex-1 flex-col items-center justify-center gap-4 rounded-card border" style={{ background: '#0E100F', color: INK, borderColor: LINE }}>
-        <div className="flex h-20 w-20 items-center justify-center rounded-card" style={{ background: SURFACE2 }}>
+      <div className="media-immersive flex h-full flex-col items-center justify-center gap-4 px-6 text-center" style={{ background: '#0E100F', color: INK }}>
+        <div className="flex h-20 w-20 items-center justify-center rounded-[24px]" style={{ background: SURFACE2 }}>
           <Music4 size={38} color={FAINT} />
         </div>
         <p className="font-display text-2xl font-bold">桌面媒体未在播放</p>
-        <p className="max-w-[360px] text-center text-sm" style={{ color: DIM }}>
+        <p className="max-w-[420px] text-sm leading-relaxed" style={{ color: DIM }}>
           在电脑上打开网易云音乐、Spotify 或任意视频播放器，这里会自动识别音乐 / 视频。
         </p>
       </div>
@@ -107,101 +142,122 @@ export function MediaScene() {
   }
 
   return (
-    <div
-      className="relative flex flex-1 flex-col overflow-y-auto rounded-card border md:overflow-hidden"
-      style={{ background: '#0E100F', color: INK, borderColor: LINE }}
-    >
-      <header className="flex items-center justify-between gap-2 px-3 pt-3 md:gap-3 md:px-6 md:pt-4">
-        <div className="flex items-center gap-2">
-          <span className="rounded-tile px-2 py-0.5 font-mono text-[9px] font-bold tracking-[0.14em] md:px-2.5 md:py-1 md:text-[10px]" style={{ background: isMusic ? ACCENT : 'var(--accent2)', color: isMusic ? ACCENT_INK : '#000000' }}>
-            {isMusic ? 'MUSIC' : 'VIDEO'}
-          </span>
-          <span className="hidden font-mono text-[10px] tracking-[0.16em] sm:inline" style={{ color: FAINT }}>{media?.app || 'MEDIA SESSION'}</span>
+    <div className="media-immersive flex h-full min-h-0 flex-col" style={{ background: '#0E100F', color: INK }}>
+      <header className="media-immersive__head relative z-10 mx-auto flex w-full max-w-[1040px] shrink-0 items-center gap-3 pb-2 pl-4 pr-16 pt-4 md:gap-4 md:pl-8 md:pr-20 md:pt-6">
+        {art
+          ? <img src={art} alt={media?.album || '专辑封面'} className="h-12 w-12 shrink-0 rounded-[14px] object-cover md:h-14 md:w-14" style={{ border: `1px solid ${LINE}` }} />
+          : (
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[14px] md:h-14 md:w-14" style={{ background: SURFACE2 }}>
+              <Music4 size={22} color={FAINT} />
+            </div>
+          )}
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="rounded-tile px-1.5 py-0.5 font-mono text-[9px] font-bold tracking-[0.16em]" style={{ background: isMusic ? ACCENT : 'var(--accent2)', color: isMusic ? ACCENT_INK : '#000000' }}>
+              {isMusic ? 'MUSIC' : 'VIDEO'}
+            </span>
+            {unsynced && <span className="rounded-tile px-1.5 py-0.5 font-mono text-[9px] font-bold tracking-[0.12em]" style={{ background: SURFACE2, color: DIM }}>未同步</span>}
+            {instrumental && <span className="rounded-tile px-1.5 py-0.5 font-mono text-[9px] font-bold tracking-[0.12em]" style={{ background: SURFACE2, color: DIM }}>纯音乐</span>}
+            <span className="hidden truncate font-mono text-[10px] tracking-[0.14em] sm:inline" style={{ color: FAINT }}>{media?.app || 'MEDIA SESSION'}</span>
+          </div>
+          <h1 className="mt-1 truncate font-display text-[clamp(18px,3.4vw,30px)] font-bold leading-tight tracking-[-0.02em]">{media?.title || '未在播放'}</h1>
+          <p className="mt-0.5 truncate text-xs md:text-sm" style={{ color: DIM }}>{[media?.artist, media?.album].filter(Boolean).join(' · ') || '未知艺人'}</p>
         </div>
-        <div className="flex items-center gap-2">
-          <span className="font-mono text-xs tracking-[0.14em] md:text-sm md:tracking-[0.18em]" style={{ color: DIM }}>{hh}:{mm}</span>
-          <span className="rounded-tile px-2 py-0.5 font-mono text-[9px] font-bold tracking-[0.16em] md:px-2.5 md:py-1" style={{ background: media?.playing ? ACCENT : SURFACE2, color: media?.playing ? ACCENT_INK : FAINT }}>
-            {media?.playing ? 'PLAYING' : 'PAUSED'}
-          </span>
-        </div>
+        <span className="hidden shrink-0 rounded-tile px-2 py-1 font-mono text-[10px] font-bold tracking-[0.14em] sm:inline" style={{ background: media?.playing ? ACCENT : SURFACE2, color: media?.playing ? ACCENT_INK : FAINT }}>
+          {media?.playing ? 'PLAYING' : 'PAUSED'}
+        </span>
       </header>
 
-      <div className="grid min-h-[560px] flex-1 grid-cols-[minmax(0,1fr)_52px] grid-rows-[auto_minmax(0,1fr)] gap-3 px-3 pb-3 pt-3 md:min-h-0 md:grid-cols-[minmax(0,0.92fr)_minmax(0,1.3fr)_60px] md:grid-rows-1 md:gap-4 md:px-6 md:pb-4 md:pt-4">
-        <section className="media-left col-start-1 row-start-1 flex min-h-0 flex-col items-start gap-3 md:gap-2.5">
-          <div className="relative">
-            <div className="absolute -inset-1 translate-x-3 translate-y-3 rounded-[28px]" style={{ background: ACCENT }} />
-            {art
-              ? <img src={art} alt={media?.album || '专辑封面'} className="media-cover relative w-[clamp(130px,40vw,220px)] rounded-[28px] object-cover md:w-[clamp(110px,14vw,220px)]" style={{ border: `1px solid ${LINE}`, aspectRatio: '1 / 1' }} />
-              : (
-                <div className="media-cover relative flex w-[clamp(130px,40vw,220px)] items-center justify-center rounded-[28px] md:w-[clamp(110px,14vw,220px)]" style={{ background: SURFACE2, aspectRatio: '1 / 1' }}>
-                  <Music4 size={44} color={FAINT} />
-                </div>
-              )}
-          </div>
-
-          <div className="max-w-full">
-            <h1 className="media-title truncate font-display text-[clamp(20px,3vw,32px)] font-bold leading-tight tracking-[-0.02em]">{media?.title || '未在播放'}</h1>
-            <p className="mt-1.5 truncate text-sm" style={{ color: DIM }}>{[media?.artist, media?.album].filter(Boolean).join(' · ') || '未知艺人'}</p>
-          </div>
-
-          <div className="w-full max-w-[460px]">
-            <div onClick={seek} className="h-[7px] cursor-pointer rounded-sm" style={{ background: LINE }}>
-              <div className="h-full rounded-sm" style={{ width: `${progress}%`, background: INK }} />
+      <section className="relative mx-auto flex min-h-0 w-full max-w-[1040px] flex-1 px-1 sm:px-4 md:px-8">
+        {isMusic ? (
+          <LyricsView
+            info={lyricsInfo}
+            lines={lyrics}
+            position={position}
+            playing={Boolean(media?.playing)}
+            rate={media?.rate ?? 1}
+            duration={media?.durMs ?? 0}
+            variant="immersive"
+          />
+        ) : (
+          <div className="flex min-h-0 w-full flex-col justify-end gap-4 py-4 md:py-8">
+            <div className="min-h-0 flex-1">
+              <SpectrumBars bands={spectrum} playing={Boolean(media?.playing)} variant="full" />
             </div>
-            <div className="mt-2 flex justify-between font-mono text-xs tabular" style={{ color: FAINT }}>
-              <span>{duration(position, true)}</span>
-              <span>{duration(media?.durMs ?? 0, true)}</span>
-            </div>
+            <p className="text-center font-mono text-[10px] tracking-[0.12em]" style={{ color: FAINT }}>
+              系统音频环回 · 仅用于视频频谱 · 不落盘
+            </p>
           </div>
+        )}
+      </section>
 
-          <div className="media-controls flex items-center gap-2.5 md:gap-3">
-            <button type="button" onClick={() => control('prev')} aria-label="上一首" className="media-skip flex h-12 w-12 items-center justify-center rounded-tile" style={{ background: SURFACE2, color: INK }}>
-              <SkipBack size={20} />
-            </button>
-            <button type="button" onClick={() => control('playpause')} aria-label="播放或暂停" className="media-play flex h-16 w-16 items-center justify-center rounded-full" style={{ background: ACCENT, color: ACCENT_INK }}>
-              {media?.playing ? <Pause size={24} /> : <Play size={24} className="ml-0.5" />}
-            </button>
-            <button type="button" onClick={() => control('next')} aria-label="下一首" className="media-skip flex h-12 w-12 items-center justify-center rounded-tile" style={{ background: SURFACE2, color: INK }}>
-              <SkipForward size={20} />
-            </button>
-          </div>
-        </section>
-
-        <section className="col-start-1 row-start-2 flex min-h-0 min-w-0 flex-col md:col-start-2 md:row-start-1">
-          <div className="mb-2 flex items-center justify-between">
-            <span className="font-mono text-[10px] tracking-[0.22em]" style={{ color: FAINT }}>{isMusic ? 'LYRICS' : 'AUDIO SPECTRUM'}</span>
-            <span className="rounded-sm px-2 py-0.5 font-mono text-[9px] font-bold" style={{ background: SURFACE2, color: DIM }}>
-              {isMusic ? 'APPLE MUSIC STYLE' : 'REAL-TIME'}
-            </span>
-          </div>
+      <footer className="media-immersive__foot relative z-10 mx-auto w-full max-w-[1040px] shrink-0 px-4 pb-4 pt-1 md:px-8 md:pb-6">
+        <div className="flex items-center gap-2.5 font-mono text-[10px] tabular md:text-[11px]" style={{ color: FAINT }}>
+          <span className="w-9 shrink-0 md:w-11">{duration(position, true)}</span>
           <div
-            className="min-h-[240px] flex-1"
-            style={{
-              '--dl-immersive-glow-strong': 'rgba(255,252,225,0.42)',
-              '--dl-immersive-glow': 'rgba(255,252,225,0.22)',
-              '--dl-immersive-glow-soft': 'rgba(255,252,225,0.10)',
-            } as React.CSSProperties}
+            ref={seekBarRef}
+            role="slider"
+            tabIndex={0}
+            aria-label="播放进度"
+            aria-orientation="horizontal"
+            aria-valuemin={0}
+            aria-valuemax={Math.max(0, Math.round(media?.durMs ?? 0))}
+            aria-valuenow={Math.round(position)}
+            aria-valuetext={`${duration(position, true)} / ${duration(media?.durMs ?? 0, true)}`}
+            onPointerDown={(event) => {
+              event.preventDefault();
+              seekDragging.current = true;
+              event.currentTarget.setPointerCapture(event.pointerId);
+              seekFromClientX(event.clientX);
+            }}
+            onPointerMove={(event) => { if (seekDragging.current) seekFromClientX(event.clientX); }}
+            onPointerUp={(event) => {
+              seekDragging.current = false;
+              event.currentTarget.releasePointerCapture(event.pointerId);
+            }}
+            onPointerCancel={() => { seekDragging.current = false; }}
+            onKeyDown={onSeekKeyDown}
+            className="group flex h-6 min-w-0 flex-1 cursor-pointer touch-none items-center rounded-sm outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           >
-            {isMusic ? (
-              <LyricsView info={lyricsInfo} lines={lyrics} position={position} variant="immersive" />
-            ) : (
-              <div className="flex h-full flex-col rounded-tile p-4" style={{ background: SURFACE, border: `1px solid ${LINE}` }}>
-                <div className="flex-1">
-                  <SpectrumBars bands={spectrum} playing={Boolean(media?.playing)} variant="full" />
-                </div>
-                <p className="mt-3 text-center font-mono text-[10px]" style={{ color: FAINT }}>
-                  系统音频环回 · 仅用于视频频谱 · 不落盘
-                </p>
+            <div className="h-[3px] w-full rounded-sm" style={{ background: LINE }}>
+              <div className="relative h-full rounded-sm" style={{ width: `${progress}%`, background: INK }}>
+                <span
+                  className="absolute -right-1 top-1/2 h-2.5 w-2.5 -translate-y-1/2 rounded-full opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
+                  style={{ background: INK }}
+                />
               </div>
-            )}
+            </div>
           </div>
-        </section>
-
-        <div className="col-start-2 row-span-2 row-start-1 min-h-[160px] md:col-start-3 md:row-span-1">
-          <VolumeRail level={vol} muted={muted} onChange={applyVolume} onToggleMute={toggleMute} />
+          <span className="w-9 shrink-0 text-right md:w-11">{duration(media?.durMs ?? 0, true)}</span>
         </div>
-      </div>
 
+        <div className="mt-2 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2 md:gap-3">
+            <button type="button" onClick={() => control('prev')} aria-label="上一首" className="flex h-10 w-10 items-center justify-center rounded-tile outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent md:h-11 md:w-11" style={{ background: SURFACE2, color: INK }}>
+              <SkipBack size={18} />
+            </button>
+            <button type="button" onClick={() => control('playpause')} aria-label="播放或暂停" className="flex h-14 w-14 items-center justify-center rounded-full outline-none transition-transform hover:scale-[1.03] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent md:h-16 md:w-16" style={{ background: ACCENT, color: ACCENT_INK }}>
+              {media?.playing ? <Pause size={22} /> : <Play size={22} className="ml-0.5" />}
+            </button>
+            <button type="button" onClick={() => control('next')} aria-label="下一首" className="flex h-10 w-10 items-center justify-center rounded-tile outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent md:h-11 md:w-11" style={{ background: SURFACE2, color: INK }}>
+              <SkipForward size={18} />
+            </button>
+          </div>
+
+          <div className="flex items-center gap-1.5" style={volumeTokens}>
+            <VolumeKnob level={vol} muted={muted} size={46} onChange={applyVolume} onToggleMute={toggleMute} />
+            <button
+              type="button"
+              onClick={toggleMute}
+              aria-label={muted ? '取消静音' : '静音'}
+              className="flex h-9 w-9 items-center justify-center rounded-tile outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              style={{ background: SURFACE2, color: muted || vol === 0 ? FAINT : INK }}
+            >
+              {muted || vol === 0 ? <VolumeX size={15} /> : <Volume2 size={15} />}
+            </button>
+          </div>
+        </div>
+      </footer>
     </div>
   );
 }

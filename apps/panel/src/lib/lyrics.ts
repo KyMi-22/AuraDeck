@@ -11,6 +11,9 @@ export interface LyricLine {
   endMs: number;
   text: string;
   words: LyricWord[] | null;
+  /** Reserved for providers that return a translation/transliteration; no data today. */
+  translation?: string | null;
+  transliteration?: string | null;
 }
 
 /** A gap longer than this between one line's sweep end and the next line gets a marker. */

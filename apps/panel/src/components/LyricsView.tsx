@@ -218,12 +218,24 @@ export function LyricsView({
               </span>
             )}
           </span>
+          {line.transliteration && (
+            <span className="deck-lyrics__aux deck-lyrics__aux--translit">{line.transliteration}</span>
+          )}
+          {line.translation && (
+            <span className="deck-lyrics__aux deck-lyrics__aux--translation">{line.translation}</span>
+          )}
         </p>,
       );
 
       if (variant === 'immersive' && i + 1 < end && lineGap(lines, i) >= GAP_MIN_MS) {
         rows.push(
-          <p key={`gap-${line.ms}-${i}`} className="deck-lyrics__gap" aria-hidden="true">···</p>,
+          <p key={`gap-${line.ms}-${i}`} className="deck-lyrics__gap" aria-hidden="true">
+            <svg width="26" height="6" viewBox="0 0 26 6" fill="currentColor">
+              <circle cx="3" cy="3" r="2.4" />
+              <circle cx="13" cy="3" r="2.4" />
+              <circle cx="23" cy="3" r="2.4" />
+            </svg>
+          </p>,
         );
       }
     }
